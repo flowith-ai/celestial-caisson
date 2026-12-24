@@ -105,8 +105,12 @@ def _known(path):
 
 
 def printable(name: str) -> str:
-    keep = ''.join(c for c in name if c == ' ' or bytes(font(SERIF, 40, 400).getmask(c)) != _known(SERIF))
-    return keep.strip()
+    def has(c):
+        return c == ' ' or bytes(font(SERIF, 40, 400).getmask(c)) != _known(SERIF)
+
+    # An accented letter the typeface lacks falls back to its plain form: ά becomes α.
+    plain = (c if has(c) else unicodedata.normalize('NFD', c)[0] for c in name)
+    return ''.join(c for c in plain if has(c)).strip()
 
 
 def is_latin(s):

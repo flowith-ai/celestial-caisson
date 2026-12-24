@@ -1,0 +1,291 @@
+{
+ "captions": true,
+ "captions_from": 5,
+ "heading": [
+  {
+   "t": 1.0,
+   "d": 4.7,
+   "x": 0.905,
+   "y": 0.17,
+   "text": "天宫藻井",
+   "size": 0.095,
+   "sub": "北京隆福寺万善正觉殿　明景泰三年"
+  }
+ ],
+ "years": [
+  {
+   "t": 54.4,
+   "d": 7.4,
+   "x": 0.07,
+   "y": 0.34,
+   "year": "1976",
+   "title": "落架",
+   "en": "Taken down after the earthquake",
+   "shade": 0.45,
+   "tall_shade": 0.38
+  },
+  {
+   "t": 66.8,
+   "d": 7.0,
+   "x": 0.07,
+   "y": 0.34,
+   "year": "1994",
+   "title": "修复",
+   "en": "Restoration begins",
+   "shade": 0.62,
+   "tall_shade": 0.38
+  },
+  {
+   "t": 97.0,
+   "d": 5.6,
+   "x": 0.07,
+   "y": 0.34,
+   "year": "1999",
+   "title": "重光",
+   "en": "Whole again",
+   "shade": 0.62,
+   "tall_shade": 0.38
+  }
+ ],
+ "labels": [
+  {
+   "id": "pavilion",
+   "t": 28.05,
+   "d": 3.95,
+   "pull": [
+    0.32,
+    -0.17
+   ],
+   "name": "重檐圆亭",
+   "en": "Round pavilion",
+   "steady": 0.6,
+   "settle": 30.4,
+   "size": 1.2,
+   "shade": 0.5
+  },
+  {
+   "id": "hall",
+   "t": 33.2,
+   "d": 4.5,
+   "pull": [
+    0.36,
+    -0.17
+   ],
+   "name": "重檐方殿",
+   "en": "Square hall",
+   "steady": 0.6,
+   "settle": 35.2,
+   "size": 1.2,
+   "shade": 0.5
+  },
+  {
+   "id": "brackets",
+   "t": 84.9,
+   "d": 3.6,
+   "pull": [
+    0.04,
+    0.15
+   ],
+   "name": "斗栱",
+   "en": "Dougong brackets",
+   "shade": 0.6
+  },
+  {
+   "id": "palace",
+   "t": 89.0,
+   "d": 3.9,
+   "pull": [
+    -0.06,
+    -0.17
+   ],
+   "name": "天宫楼阁",
+   "en": "Heavenly pavilions",
+   "shade": 0.6
+  },
+  {
+   "id": "orion/1198",
+   "stars": "orion",
+   "t": 104.6,
+   "d": 2.9,
+   "pull": [
+    0.12,
+    0.11
+   ],
+   "name": "参宿",
+   "en": "Orion",
+   "shade": 0.6,
+   "weight": 0.9,
+   "tall": {
+    "pull": [
+     -0.1,
+     -0.12
+    ]
+   }
+  },
+  {
+   "id": "jingzhao",
+   "t": 106.2,
+   "d": 3.1,
+   "pull": [
+    -0.13,
+    -0.12
+   ],
+   "name": "秦分京兆",
+   "en": "Original inscription, still legible",
+   "shade": 0.55,
+   "lift": "jingzhao"
+  },
+  {
+   "id": "dipper/155",
+   "stars": "dipper",
+   "t": 110.8,
+   "d": 3.6,
+   "pull": [
+    0.17,
+    -0.16
+   ],
+   "name": "北斗",
+   "en": "The Big Dipper",
+   "shade": 0.7,
+   "weight": 0.9,
+   "tall": {
+    "pull": [
+     0.12,
+     -0.17
+    ]
+   }
+  },
+  {
+   "id": "heart/472",
+   "stars": "heart",
+   "t": 106.9,
+   "d": 2.3,
+   "pull": [
+    -0.1,
+    -0.12
+   ],
+   "name": "心宿",
+   "en": "Antares, the heart of Scorpius",
+   "shade": 0.6,
+   "weight": 0.8
+  }
+ ],
+ "small": [
+  {
+   "t": 138.2,
+   "d": 4.2,
+   "x": 0.957,
+   "y": 0.93,
+   "text": "三维重建　尺寸据照片推算，六层的分法为示意",
+   "size": 0.0175,
+   "align": "r",
+   "tall": {
+    "x": 0.5,
+    "y": 0.972,
+    "align": "c"
+   }
+  },
+  {
+   "t": 143.4,
+   "d": 6.2,
+   "x": 0.542,
+   "y": 0.9,
+   "text": "影像为艺术重建　星图数据 Stellarium 孙殳玮、HYG v4.1，CC BY-SA 4.0，有改编",
+   "size": 0.0175,
+   "align": "l",
+   "tall": {
+    "x": 0.5,
+    "y": 0.965,
+    "align": "c",
+    "text": "星图数据 Stellarium 孙殳玮、HYG v4.1，CC BY-SA 4.0，有改编"
+   }
+  }
+ ],
+ "title": [
+  {
+   "t": 128.9,
+   "d": 4.0,
+   "x": 0.045,
+   "y": 0.8,
+   "name": "隆福寺藻井　三维重建",
+   "en": "The Longfu Temple caisson, rebuilt in 3D",
+   "shade": 0.65,
+   "tall": {
+    "x": 0.1,
+    "y": 0.12
+   }
+  }
+ ],
+ "tier": {
+  "t": 137.55,
+  "gap": 0.55,
+  "until": 142.5,
+  "rows": [
+   0.34,
+   0.118
+  ],
+  "items": [
+   {
+    "tier": 5,
+    "name": "方井　星图",
+    "en": "Square well, star chart"
+   },
+   {
+    "tier": 4,
+    "name": "彩云",
+    "en": "Painted clouds"
+   },
+   {
+    "tier": 3,
+    "name": "贴金云　楼阁",
+    "en": "Gilded clouds, pavilions"
+   },
+   {
+    "tier": 2,
+    "name": "彩画圈板",
+    "en": "Painted rings"
+   },
+   {
+    "tier": 1,
+    "name": "云环　楼阁",
+    "en": "Cloud ring, pavilions"
+   },
+   {
+    "tier": 0,
+    "name": "斗栱　楼阁",
+    "en": "Brackets, pavilions"
+   }
+  ]
+ },
+ "sources": {
+  "t": 142.5,
+  "until": 149.8,
+  "x": 0.1,
+  "y": 0.215,
+  "width": 0.98,
+  "name": "参考史料",
+  "en": "Sources",
+  "items": [
+   {
+    "title": "《明景帝实录》，《钦定日下旧闻考》卷四十五引",
+    "quote": "景泰三年六月，命建大隆福寺……四年三月工成。",
+    "tall": "《钦定日下旧闻考》卷四十五"
+   },
+   {
+    "title": "〔明〕刘侗、于奕正《帝京景物略》卷一",
+    "quote": "殿中藻井，制本西来，八部天龙，一华藏界具。",
+    "tall": "《帝京景物略》卷一"
+   },
+   {
+    "title": "中国营造学社旧影",
+    "quote": "一九九四年起修复藻井所依据的老照片。",
+    "tall": "中国营造学社旧影"
+   },
+   {
+    "title": "北京古代建筑博物馆，藻井原件及陈列",
+    "quote": "六层，天宫楼阁六十八座，星图一千四百二十余颗。",
+    "tall": "北京古代建筑博物馆藏原件"
+   }
+  ]
+ }
+}

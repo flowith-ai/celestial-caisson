@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:,">
+<title>天宫藻井</title>
+<link rel="preload" href="font/ui.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="隆福寺万善正觉殿藻井，六个视角"></canvas>
+<main id="start"><h1>天宫藻井</h1><button id="light" type="button"><span>按住点灯</span><i></i></button><button id="watch" type="button">看影片</button></main>
+<p id="hint" role="status"></p>
+<span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span>
+<a class="ke" href="https://flowith.io/community/celestial-caisson?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener" aria-label="做同款，去 Flowith 社区" lang="zh-Hant" tabindex="-1"><i></i><b>做同款</b></a><a class="ke" href="https://github.com/flowith-ai/celestial-caisson" target="_blank" rel="noopener" aria-label="开源，去 GitHub" lang="zh-Hant" tabindex="-1"><i></i><b>開源</b></a>
+<nav id="dial" aria-label="六个视角"><button type="button" aria-label="仰，站在井下抬头">仰</button><button type="button" aria-label="入，站在井心平视">入</button><button type="button" aria-label="转，拨动每一圈">转</button><button type="button" aria-label="拆，一层层拉开">拆</button><button type="button" aria-label="星，头顶的天穹">星</button><button type="button" aria-label="无尽，一直往里走">无尽</button></nav>
+<section id="cine" aria-label="影片" hidden>
+<video poster="film/first.jpg" playsinline preload="none"></video><canvas id="last" aria-hidden="true"></canvas>
+<nav id="fin" aria-label="Flowith"><a id="mark" href="https://flowith.io/?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener" aria-label="flowith.io"></a><a href="https://flowith.io/community/celestial-caisson?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener">做同款</a><a href="https://github.com/flowith-ai/celestial-caisson" target="_blank" rel="noopener">开源工程</a></nav>
+<button id="play" type="button">停</button>
+<nav id="chap" aria-label="影片里的场景"><button type="button" data-t="0" aria-label="金，第一眼">金</button><button type="button" data-t="10.3" aria-label="映，飞进楼阁，落进水里的藻井">映</button><button type="button" data-t="24" aria-label="城，贴着小天宫走">城</button><button type="button" data-t="40.8" aria-label="云，门里的云海">云</button><button type="button" data-t="52" aria-label="殿，长殿">殿</button><button type="button" data-t="64" aria-label="开，圈轮打开">开</button><button type="button" data-t="104" aria-label="星，藻井顶上的星图">星</button><button type="button" data-t="119" aria-label="井，真藻井的三维重建">井</button><button type="button" data-t="142.4" aria-label="史，参考史料">史</button></nav>
+<button id="walk" type="button">走进这里</button>
+</section>
+<nav id="corner"><button id="filmBtn" type="button" aria-pressed="false">影片</button><button id="snd" type="button" aria-pressed="true">声音</button><button id="full" type="button">全屏</button><button id="aboutBtn" type="button" aria-expanded="false" aria-controls="about">说明</button></nav>
+<aside id="about" hidden>
+<p>北京隆福寺万善正觉殿的藻井，明景泰三年（1452）造，现在在北京古代建筑博物馆。这里按公开照片重建，尺寸是推算，不是实测；颜色按明代官式彩画常用的矿物颜料推想。</p>
+<p>影片前面那口井有十一圈，是艺术处理；原件是六层。结尾的六层藻井是三维重建，六层怎么分是按照片推的，给各层起的叫法也不是正式名称。</p>
+<p>影片里的星图：原件是藻井顶上一块八角板，1977 年发现，蓝底，星、连线和字都是沥粉贴金，现存一千四百多颗星。片中的圈、二十八宿、十二次分野按原件和《步天歌》《晋书·天文志》排，「秦分京兆」照原件上的字；星的位置取自宋皇祐星表。原件上的星名只有一部分还认得出，片中标出的一百多个名字是按星官补上的，朝向是推定的。</p>
+<p>影片和这里的画面都是用代码写的，在 <a href="https://flowith.io/?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener">Flowith</a> 上做成。可以<a href="https://flowith.io/community/celestial-caisson?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener">做一支同款</a>，也可以<a href="https://github.com/flowith-ai/celestial-caisson" target="_blank" rel="noopener">拿走全部源码</a>。星空里多出来的两颗客星，也通向这两处，原件上没有。</p>
+<h2>参考史料</h2>
+<p><a href="https://zh.wikisource.org/wiki/欽定日下舊聞考_(四庫全書本)/卷045" target="_blank" rel="noopener">《钦定日下旧闻考》卷四十五</a>引《明景帝实录》：「景泰三年六月，命建大隆福寺……四年三月工成。」</p>
+<p>明，刘侗、于奕正<a href="https://zh.wikisource.org/wiki/帝京景物略/1" target="_blank" rel="noopener">《帝京景物略》卷一</a>：「殿中藻井，制本西来，八部天龙，一华藏界具。」</p>
+<p>中国营造学社拍的老照片，1994 年起修复藻井的依据。这里没有放这些照片。</p>
+<p>北京日报 2026 年 11 月的两篇报道：<a href="https://news.bjd.com.cn/2026/11/24/12041933.shtml" target="_blank" rel="noopener">六层、六十八座楼阁和星图</a>，<a href="https://news.bjd.com.cn/2026/11/25/12043224.shtml" target="_blank" rel="noopener">1976 年落架到 1999 年重现</a>。</p>
+<p>星图的尺寸和辨认：<a href="https://www.cdstm.cn/museum/zphc/cn/201704/t20170427_483680.html" target="_blank" rel="noopener">中国数字科技馆</a>，<a href="https://www.chinawriter.com.cn/n1/2025/0121/c404019-40405803.html" target="_blank" rel="noopener">中国作家网</a>。古籍引文录自维基文库，改成了简体，没有核对原书。</p>
+<h2>用到的素材</h2>
+<p>星图：<a href="https://github.com/Stellarium/stellarium/tree/master/skycultures/chinese_song_dynasty" target="_blank" rel="noopener">Stellarium「Chinese Song Dynasty」</a>，孙殳玮；<a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG Database v4.1</a>，astronexus。都是 CC BY-SA 4.0，有改编。</p>
+<p>诸神像：<a href="https://clevelandart.org/art/1973.70.1" target="_blank" rel="noopener">克利夫兰艺术博物馆</a>、<a href="https://www.metmuseum.org/art/collection/search/44698" target="_blank" rel="noopener">大都会艺术博物馆</a>藏 1454 年水陆画，CC0，有改编。</p>
+<p>木纹：<a href="https://polyhaven.com/a/european_walnut_veneer_04" target="_blank" rel="noopener">Poly Haven</a>，CC0。声音：<a href="https://freesound.org/" target="_blank" rel="noopener">Freesound</a>、<a href="https://github.com/sgossner/VSCO-2-CE" target="_blank" rel="noopener">VSCO 2 CE</a>，CC0。字体：<a href="https://github.com/google/fonts/tree/main/ofl/notoserifsc" target="_blank" rel="noopener">思源宋体</a>、<a href="https://github.com/google/fonts/tree/main/ofl/lxgwwenkaitc" target="_blank" rel="noopener">霞鹜文楷</a>，OFL 1.1。</p>
+</aside>
+<p id="err" role="alert"><span class="n">没有取全。</span><button id="again" type="button">再取一次</button><span class="g">这台设备打不开三维画面（需要 WebGL2）。</span></p>
+<script src="app.js" defer></script>
+</body>
+</html>

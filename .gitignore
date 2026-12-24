@@ -1,0 +1,17 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+out/
+*.part
+/film.mp4
+renderer/oidn/
+renderer/seg/
+sound/samples/
+sound/*.wav
+stars/fonts/
+stars/preview.jpg
+titles/anchor_list.json
+web/dist/app.js
+web/dist/film/

@@ -1607,6 +1607,7 @@ addEventListener('keydown', (e) => {
   const k = e.key,
     b = e.target.closest?.('button,a');
   if (!S.lit) {
+    if (b && b.id !== 'light') return;
     if (k === 'Enter' || k === ' ') {
       e.preventDefault();
       snd.start(seen1);

@@ -60,3 +60,10 @@ body.film #dial,body.film #start,body.film #hint,body.film .xing{opacity:0!impor
 #cine:not(.ui) #fin.in a{pointer-events:auto}
 @media (max-aspect-ratio:4/5){#last{height:84vw;top:50%;bottom:auto;margin-top:-46vw;object-fit:cover}}
 @media (prefers-reduced-motion:reduce){.ke i{animation:none}}
+/* the colophon, top left: there from the first second, and it fades with the rest of the controls during the film */
+#colophon{position:fixed;left:max(24px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top));display:flex;align-items:center;gap:24px;z-index:6;transition:opacity .7s}
+#colophon:before{content:"";position:absolute;inset:-26px -60px;background:radial-gradient(closest-side,rgba(0,0,0,.6),rgba(0,0,0,.32) 55%,transparent);z-index:-1;pointer-events:none}
+#colophon a{color:#d9b57a;text-decoration:none;font-size:14px;letter-spacing:.12em;padding:12px 0;margin:-12px 0;text-shadow:0 0 14px rgba(255,170,80,.3),0 0 4px #000;transition:color .6s,text-shadow .6s}#colophon a:hover,#colophon a:focus-visible{color:#ffe3b0;text-shadow:0 0 16px rgba(255,180,90,.75),0 0 4px #000}
+#colophon a:first-child{letter-spacing:.06em}#colophon a:first-child:after{content:"";display:inline-block;width:3px;height:3px;margin-left:24px;vertical-align:middle;border-radius:50%;background:#ffdfae;box-shadow:0 0 8px 2px rgba(255,180,90,.55)}
+body.film:not(.cui) #colophon{opacity:0;pointer-events:none}
+@media (max-width:760px){#colophon{top:max(14px,env(safe-area-inset-top));left:18px;gap:14px}#colophon a{font-size:13px;letter-spacing:.06em}#colophon a:first-child:after{margin-left:14px}}

@@ -1,6 +1,6 @@
 # Celestial Caisson
 
-[Chinese edition of this guide](README.zh-CN.md) · [Watch the film](https://github.com/flowith-ai/celestial-caisson/releases/download/v1.0.0/celestial-caisson.mp4) · [Make your own on Flowith](https://flowith.io/community/celestial-caisson?utm_source=github&utm_medium=readme&utm_campaign=celestial_caisson)
+[Chinese edition of this guide](README.zh-CN.md) · [Walk into the caisson](https://zaojing.pages.dev) · [Watch the film](https://github.com/flowith-ai/celestial-caisson/releases/download/v1.0.0/celestial-caisson.mp4) · [Make your own on Flowith](https://flowith.io/community/celestial-caisson?utm_source=github&utm_medium=readme&utm_campaign=celestial_caisson)
 
 ![The caisson of Longfu Temple, seen from below](docs/ceiling.jpg)
 
@@ -62,7 +62,7 @@ python3 renderer/render.py --size 1280x536 --n 4 --frames 60,1500,3700 --out sti
 python3 renderer/render.py --size 2560x1072 --n 8 --procs 2 --seg 80 --out renderer/seg/
 ```
 
-Expect one to four seconds per frame at these settings on an Apple M5 Max. The renderer resumes where it stopped.
+Expect one to ten seconds per frame at these settings on an Apple M5 Max; the moving well in the middle is the slowest. The renderer resumes where it stopped.
 
 To open the website, run `npm install && npm start` in [web](web/). Add the film to it with `python3 fetch.py web`.
 

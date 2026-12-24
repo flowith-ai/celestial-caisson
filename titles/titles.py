@@ -89,7 +89,7 @@ def line(F, p, q, w, col, k):  # an antialiased hairline
     t = np.clip(((X - p[0]) * d[0] + (Y - p[1]) * d[1]) / L2, 0, 1)
     D = np.hypot(X - p[0] - t * d[0], Y - p[1] - t * d[1])
     R = F[y0:y1, x0:x1]
-    m = (np.clip(w * 2.2 - D, 0, 1) * k * 0.28)[..., None]
+    m = (np.clip(w * 2.2 - D, 0, 1) * k * 0.28 * np.clip((235 - R.min(2)) / 60, 0, 1))[..., None]  # no shadow on the lamp
     R[:] = R * (1 - m)
     m = (np.clip(w / 2 + 0.5 - D, 0, 1) * k)[..., None]
     R[:] = R * (1 - m) + col * m
@@ -407,7 +407,7 @@ if a.still:
         Image.fromarray(np.clip(F + 0.5, 0, 255).astype(np.uint8)).save(f'{a.out}/{t:06.2f}.jpg', quality=92)
     sys.exit()
 n = round((a.b - a.a) * a.fps)
-p = read(a.a, n)
+p = read(max(0, a.a - 0.01), n)
 whole = a.a == 0 and n == round(160 * a.fps)
 E = [
     'ffmpeg',

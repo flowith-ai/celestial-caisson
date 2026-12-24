@@ -1750,9 +1750,16 @@ let last = 0,
   calmT = 0,
   fps = 0;
 const KE = [
-    [0.4, 2.72],
-    [0.47, -0.42],
-  ].map(([c, a]) => new V3(sin(c) * cos(a), sin(c) * sin(a), cos(c))),
+    // landscape, then portrait: closer to the pole so both stay on a phone screen
+    [
+      [0.4, 2.72],
+      [0.47, -0.42],
+    ],
+    [
+      [0.256, 2.72],
+      [0.3, -0.05],
+    ],
+  ].map((p) => p.map(([c, a]) => new V3(sin(c) * cos(a), sin(c) * sin(a), cos(c)))),
   ke = [...document.querySelectorAll('.ke')];
 const skyQ = new T.Matrix3(),
   m3 = new T.Matrix3(),
@@ -1998,7 +2005,7 @@ function skies(dt) {
   snd.sky(S.view === 4 ? 1 : 0, 0.7);
   // two guest stars near the pole that never set and turn with the sky; they brighten when pointed at and open the template and the source
   ke.forEach((e, i) => {
-    tmp.copy(KE[i]).applyMatrix3(D.M).multiplyScalar(5).add(cam.position).project(cam);
+    tmp.copy(KE[+(innerWidth < innerHeight)][i]).applyMatrix3(D.M).multiplyScalar(5).add(cam.position).project(cam);
     const on = S.view === 4 && S.w > 0.9 && S.vt > 5 && tmp.z < 1 && abs(tmp.x) < 0.95 && abs(tmp.y) < 0.9;
     e.style.transform = `translate(${(((tmp.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - tmp.y) / 2) * innerHeight).toFixed(1)}px)`;
     if (on !== e.classList.contains('in')) {

@@ -1,6 +1,6 @@
 # 天宫藻井
 
-[English](README.md) · [看影片](https://github.com/flowith-ai/celestial-caisson/releases/download/v1.0.0/celestial-caisson.mp4) · [在 Flowith 上做同款](https://flowith.io/community/celestial-caisson?utm_source=github&utm_medium=readme_zh&utm_campaign=celestial_caisson)
+[English](README.md) · [走进藻井](https://zaojing.pages.dev) · [看影片](https://github.com/flowith-ai/celestial-caisson/releases/download/v1.0.0/celestial-caisson.mp4) · [在 Flowith 上做同款](https://flowith.io/community/celestial-caisson?utm_source=github&utm_medium=readme_zh&utm_campaign=celestial_caisson)
 
 ![从井下仰望隆福寺藻井](docs/ceiling.jpg)
 
@@ -62,7 +62,7 @@ python3 renderer/render.py --size 1280x536 --n 4 --frames 60,1500,3700 --out sti
 python3 renderer/render.py --size 2560x1072 --n 8 --procs 2 --seg 80 --out renderer/seg/
 ```
 
-按这组参数，Apple M5 Max 上每帧约一到四秒，中断后会接着渲。
+按这组参数，Apple M5 Max 上每帧约一到十秒，中段转动的井最慢；中断后会接着渲。
 
 网站在 [web](web/) 里运行 `npm install && npm start`。要在网站里放影片，先运行 `python3 fetch.py web`。
 

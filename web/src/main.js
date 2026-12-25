@@ -2056,7 +2056,7 @@ function nowUp(dt) {
 const ageE = $('#age');
 let ageOn = false;
 function ageUp() {
-  const a = S.old && S.nowA > 0.5 && S.view === 3 && S.w >= 1 && cur.fgap > 0.4 && S.tier >= 0 && !S.off && !hintE.classList.contains('in');
+  const a = !!S.old && S.lit && S.nowA > 0.5 && S.view === 3 && S.w >= 1 && cur.fgap > 0.4 && S.tier >= 0 && !S.off && !hintE.classList.contains('in');
   if (a !== ageOn) ageE.classList.toggle('in', (ageOn = a));
 }
 function heatUp(dt) {

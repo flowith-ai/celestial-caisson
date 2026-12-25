@@ -14,7 +14,9 @@
 <canvas id="gl" aria-label="隆福寺万善正觉殿藻井，六个视角"></canvas>
 <main id="start"><h1>天宫藻井</h1><button id="light" type="button"><i></i><span>按住点灯</span></button><button id="watch" type="button">看影片</button></main>
 <p id="hint" role="status"></p>
-<p id="age"><span><b>灰</b>的是明代旧木，<i>橙</i>的是后来补的</span><small>哪块补过，是照修复报道和今天的照片推的</small></p>
+<nav id="era" aria-label="古今"><button type="button" aria-pressed="true" aria-label="古，1452 年刚造好的样子">古</button><button type="button" aria-pressed="false" aria-label="今，今天的样子">今</button><button type="button" aria-pressed="false" aria-label="对比，左古右今">对比</button></nav>
+<p id="age" role="status"></p>
+<div id="seam"></div><button id="grip" type="button" role="slider" aria-label="拖动，比较古今" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><b>古</b><i></i><b>今</b></button>
 <span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span><span class="xing" lang="zh-Hant" aria-hidden="true"></span>
 <a class="ke" href="https://flowith.io/community/celestial-caisson?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener" aria-label="做同款，去 Flowith 社区" lang="zh-Hant" tabindex="-1"><i></i><b>做同款</b></a><a class="ke" href="https://github.com/flowith-ai/celestial-caisson" target="_blank" rel="noopener" aria-label="开源，去 GitHub" lang="zh-Hant" tabindex="-1"><i></i><b>開源</b></a>
 <nav id="dial" aria-label="六个视角"><button type="button" aria-label="仰，站在井下抬头">仰</button><button type="button" aria-label="入，站在井心平视">入</button><button type="button" aria-label="转，拨动每一圈">转</button><button type="button" aria-label="拆，一层层拉开">拆</button><button type="button" aria-label="星，头顶的天穹">星</button><button type="button" aria-label="无尽，一直往里走">无尽</button></nav>
@@ -30,7 +32,7 @@
 <aside id="about" hidden>
 <p>北京隆福寺万善正觉殿的藻井，明景泰三年（1452）造，现在在北京古代建筑博物馆。这里按公开照片重建，尺寸是推算，不是实测；颜色按明代官式彩画常用的矿物颜料推想。</p>
 <p>影片前面那口井有十一圈，是艺术处理；原件是六层。结尾的六层藻井是三维重建，六层怎么分是按照片推的，给各层起的叫法也不是正式名称。影片放到金、云、殿、圈轮和真藻井时，可以停下来往四面看。</p>
-<p>灯照到的地方，是藻井今天的样子：灰的是明代旧木，橙的是后来补的。修复时新补的木头只涂一层桐油，不做旧。哪些地方补过，是照修复报道和今天的照片推的，没有逐件核对。</p>
+<p>「古」是 1452 年刚造好的样子，「今」是藻井今天的样子，选「对比」，两边放在一起，中间的线可以拖。今天的木头，灰的是明代旧木，橙的是后来补的。修复时新补的木头只涂一层桐油，不做旧。哪些地方补过，是照修复报道和今天的照片推的，没有逐件核对。</p>
 <p>影片里的星图：原件是藻井顶上一块八角板，1977 年发现，蓝底，星、连线和字都是沥粉贴金，现存一千四百多颗星。片中的圈、二十八宿、十二次分野按原件和《步天歌》《晋书·天文志》排，「秦分京兆」照原件上的字；星的位置取自宋皇祐星表。原件上的星名只有一部分还认得出，片中标出的一百多个名字是按星官补上的，朝向是推定的。</p>
 <p>影片和这里的画面都是用代码写的，在 <a href="https://flowith.io/?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener">Flowith</a> 上做成。可以<a href="https://flowith.io/community/celestial-caisson?utm_source=web&amp;utm_medium=site&amp;utm_campaign=celestial_caisson" target="_blank" rel="noopener">做一支同款</a>，也可以<a href="https://github.com/flowith-ai/celestial-caisson" target="_blank" rel="noopener">拿走全部源码</a>。星空里多出来的两颗客星，也通向这两处，原件上没有。</p>
 <h2>参考史料</h2>

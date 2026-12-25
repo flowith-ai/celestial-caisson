@@ -51,7 +51,7 @@ in vec2 vRel; uniform sampler2D tN;
 #ifdef KIT
 in vec4 vE; in float vH;
 #endif
-uniform sampler2D tOw, tNw, tWr, tOld; uniform float uNow;
+uniform sampler2D tOw, tNw, tWr; uniform float uNow; uniform vec4 uCut;
 #if defined(SDF) || defined(COLOR) || defined(PANEL)
 uniform sampler2D tC;
 #endif
@@ -86,7 +86,6 @@ vec3 env(vec3 R, float ro, vec3 L){ // an unseen studio: one broad soft light, a
 // ============ today: where the lamp falls, paint peels to the wood of our time. Old wood, scraps of colour, lime ground and new timber are mixed as they are for the real caisson at the end of the film
 float rm(float x, float a, float b, float c, float d){ return c + (d - c)*clamp((x - a)/(b - a), 0., 1.); }
 float left(float pt, float k, float w){ float a = mix(.69, .33, k); return smoothstep(a, a + w, pt); }                 // how much is left: a larger k keeps more
-vec2 disc(vec3 p){ float r = length(p.xy); return .5 + .5*atan(r, p.z + .35)*.6741*p.xy/max(r, 1e-4); }                  // the whole well laid flat as a disc
 float gap(float a, float b){ return abs(mod(a - b + 3.14159, 6.28318) - 3.14159); }
 const vec3 LEFT[7] = vec3[7](vec3(.150,.034,.026), vec3(.040,.056,.074), vec3(.030,.046,.036), vec3(.150,.105,.045), vec3(.018,.017,.016), vec3(.27,.245,.20), vec3(.12,.092,.068));
 // Which parts are repairs, inferred from reports and photographs, never checked piece by piece: a patch here and there in the carved clouds, one eighth of the moulding, one spoke of four, the curved beams and most posts. Pavilions, railings and brackets carry their own
@@ -218,7 +217,7 @@ void main(){
     gc *= mix(vec3(.42,.26,.16), vec3(1.), ss(.25, .95, cav));
   #endif
   vec3 alb = mix(c, gc, gold); rough = mix(rough, mix(.50, .33, leaf.x) + .10*(misc.b - .5), gold);
-  vec2 dgx = dFdx(vUv), dgy = dFdy(vUv); if (uNow > .001 && !back) { float q = texture(tOld, disc(vR)).r*uNow; if (q > .02) today(alb, met, rough, ao, N, c, gold, ring, pg, seed, th, cav, q, dgx, dgy); }
+  vec2 dgx = dFdx(vUv), dgy = dFdy(vUv); if (uNow > .001 && !back) { float q = ss(-uCut.w, uCut.w, dot(gl_FragCoord.xy*uVp.x - vec2(uVp.y, 1.), uCut.xy) - uCut.z); if (q > .02) today(alb, met, rough, ao, N, c, gold, ring, pg, seed, th, cav, q, dgx, dgy); }
   N = normalize(N + (abs(Ng.z) > .9 ? vec3(gn, 0.) : vec3(-gn.x*Ng.y, gn.x*Ng.x, gn.y))*mix(.10, .16, gold)*fine);
   // ---- light
   vec3 F0 = mix(vec3(.028*spec), alb, met), dif = alb*(1.-met), L = uKey - vP; float d2 = dot(L,L), d = sqrt(d2); L /= d; vec2 pq = gl_FragCoord.xy*uVp.x - vec2(uVp.y, 1.) - uPool.xy; float pool = mix(1., .42 + 1.30*exp(-dot(pq, pq)*uPool.w), uPool.z), sh = shadow(vP, Ng, d), kI = uKeyI*rg.w/(1. + uFall*d2)*sh*pool, a = rough*rough, aw = clamp(a + .14/(d + .3), 0., 1.);

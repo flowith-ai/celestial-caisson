@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,10 +34,13 @@ from dn import Dn
 # orb: its radius. kq, kn: its light. gain, dim: exposure of that light, and how dark the place gets without it.
 # lim: how far down and up one can look. tilt: where the view settles; None keeps the angle of the film.
 # scene: settings of the scene that differ from the film. trails: how bright the star trails are that the website draws
-# live around the axis of the sky, so the faces leave the sky empty (trail=-1). word: the line of narration being spoken
+# live around the axis of the sky, so the faces leave the sky empty (trail=-1). stars: how wide the chart is spread over the
+# empty dark behind the viewer, and how bright. vault: the whole chart overhead, with its lines: how wide, how bright the
+# stars and the lines are, and the colour of the sky. word: the line of narration being spoken
 # at that second, as start and end; its clip is look/<place>/word.m4a.
 PLACES = {
     'gold': dict(t=3.4, up='sky', r=0.52, far=0.9, el=-16, els=(-34, 2), fill=0.7, orb=0.02, kq=1.15, kn=0, film=False, lim=(-62, 26), tilt=None, gain=2, dim=(0.22, 0.5), word=(2.15, 6.44)),
+    'gate': dict(t=7.3, up='sky', r=0.4, far=0.62, el=-4, els=(-16, 10), fill=0.62, orb=0.012, kq=0.7, kn=0, film=False, lim=(-52, 72), tilt=-3, gain=1.05, dim=(0.24, 0.52), scene=dict(fk=0), vault=(1.5, 6, 1.5, (0.016, 0.042, 0.165))),
     'cloud': dict(t=45, up='sky', r=40, far=46, el=-16, els=(-26, -4), fill=0.8, orb=0.985, kq=0, kn=0, film=True, lim=(-66, 77), tilt=None, gain=1, dim=(0.3, 0.62), word=(42.95, 47.6)),
     'hall': dict(t=57, up='sky', r=5.2, far=7, el=-5, els=(-14, 6), fill=0.72, orb=0.2, kq=95, kn=8, film=True, lim=(-58, 72), tilt=3, gain=1.6, dim=(0.3, 0.62), word=(54.55, 57.7)),
     'wheel': dict(t=86.6, up='film', r=12, far=16, el=-7, els=(-24, 12), fill=0.66, orb=0.34, kq=900, kn=20, film=True, lim=(-75, 75), tilt=None, gain=1.3, dim=(0.3, 0.62), stars=(1.55, 2.4)),
@@ -229,7 +232,7 @@ def orbit(c, room, depth):
 def capture(name, c, raw, size, n):
     os.makedirs(raw, exist_ok=True)
     keep = lambda f, make: np.load(f) if os.path.exists(f) else (np.save(f, make()), print(os.path.basename(f), flush=True), np.load(f))[2]
-    scale = 0.2 if name in ('gold', 'real') else 0.05  # the depth view stores distances scaled down, to fit half floats
+    scale = 0.2 if name in ('gold', 'gate', 'real') else 0.05  # the depth view stores distances scaled down, to fit half floats
     small = Room(c['t'], c['up'], 256, 1)
     depth = [keep(f'{raw}/depth{i}.npy', lambda: small.plain(small.shoot(i, dbg=6)))[..., 0].astype('f4') / scale for i in range(6)]
     stops = orbit(c, small, depth)
@@ -304,6 +307,61 @@ def scatter(c, big, base, depth):
             base[i][y0 : y0 + 9, x0 : x0 + 9] += spot[..., None] * np.array([1.0, 0.78, 0.46], 'f4')
 
 
+def vault(c, big, base, depth):
+    """Hang the chart of the caisson overhead: gold stars and lines on a sky that deepens to its blue. Kept out of the film frame."""
+    n, size = big.N, big.size
+    with open(HERE + '/../web/dist/data/stars.json') as f:
+        chart = json.load(f)
+    span, bright, line, blue = c['vault']
+    ease = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1))
+
+    def overhead(x, y):
+        off, turn = np.hypot(x, y) * span, np.arctan2(y, x)
+        return np.array([np.sin(off) * np.cos(turn), np.sin(off) * np.sin(turn), np.cos(off)])
+
+    stars = [(overhead(x, y), mag) for x, y, mag, *_ in chart['s']]
+    f, r, u = np.eye(3)
+    g = (np.arange(n) + 0.5 - n / 2) / (size / 2)
+    gx, gy = np.meshgrid(g, -g)
+    for i, (z, x, y) in enumerate(((f, r, u), (r, -f, u), (-f, -r, u), (-r, f, u), (u, r, -f), (-u, r, f))):
+        void = np.asarray(Image.fromarray((((depth[i] > 37.5) & (depth[i] < 295)) * 255).astype('u1')).resize((n, n), 1)) / 255.0  # a ray that hits nothing reads 40 here
+        look = z + gx[..., None] * x + gy[..., None] * y
+        look /= np.linalg.norm(look, axis=-1, keepdims=True)
+        aside, high = np.degrees(np.arccos(np.clip(look[..., 0], -1, 1))), np.degrees(np.arcsin(np.clip(look[..., 2], -1, 1)))
+        show = (np.maximum(ease((aside - 50) / 16), ease((high - 25) / 14)) * void).astype('f4')
+        base[i] += (show * ease((high - 14) / 42))[..., None] * (np.array(blue, 'f4') - base[i])
+        sheet = Image.new('L', (n * 2, n * 2))
+        pen = ImageDraw.Draw(sheet)
+        spot = lambda v: (n + v @ x / (v @ z) * size, n - v @ y / (v @ z) * size)
+        for _, path in chart['l']:
+            for a, b in zip(path, path[1:]):
+                a, b = stars[a][0], stars[b][0]
+                far = np.linalg.norm(a - b)
+                gap = min(0.3, 0.011 / max(far, 1e-6))  # stop a little short of the stars
+                k = np.linspace(gap, 1 - gap, max(2, int(far * 24)) + 1)[:, None]
+                way = a * (1 - k) + b * k
+                way /= np.linalg.norm(way, axis=1, keepdims=True)
+                for p, q in zip(way, way[1:]):
+                    if p @ z > 0.45 and q @ z > 0.45:
+                        pen.line([spot(p), spot(q)], fill=255, width=3)
+        lines = np.asarray(sheet.resize((n, n), Image.BICUBIC)).astype('f4') / 255
+        base[i] += (lines * show * line)[..., None] * np.array([1.0, 0.54, 0.13], 'f4')
+        for v, mag in stars:
+            if v @ z < 0.5:
+                continue
+            sx, sy = n / 2 + v @ x / (v @ z) * size / 2, n / 2 - v @ y / (v @ z) * size / 2
+            if not (12 < sx < n - 13 and 12 < sy < n - 13):
+                continue
+            big_one = max(0, 4.2 - mag)
+            wide, glow = 1.25 + 0.3 * big_one, bright * 2.512 ** (0.42 * min(big_one, 3.5)) * (1 if mag < 5.5 else 0.7)
+            x0, y0 = int(sx) - 11, int(sy) - 11
+            box = np.s_[y0 : y0 + 23, x0 : x0 + 23]
+            yy, xx = np.mgrid[box]
+            d2 = (xx - sx) ** 2 + (yy - sy) ** 2
+            shape = np.exp(-d2 / (2 * wide * wide)) + 0.02 * np.exp(-d2 / (32 * wide))
+            base[i][box] += (shape * show[box] * glow)[..., None] * np.array([1.0, 0.64, 0.24], 'f4')
+
+
 def bloom(big, base):
     """The film's own glow in seven widths. The broad ones are summed over the sphere, so they carry across the edges."""
     keep, size, n = 0.62, big.size, 64
@@ -348,6 +406,8 @@ def pack(c, out, stops, depth, big, base, room, lights):
     base = [f.astype('f4') * big.k.get('ev', 1) for f in base]
     if c.get('stars'):
         scatter(c, big, base, depth)
+    if c.get('vault'):
+        vault(c, big, base, depth)
     base = bloom(big, base)
     for j, i in enumerate(CUBE):
         save(encode(base[i]), f'b{j}', 90)
@@ -368,6 +428,8 @@ def pack(c, out, stops, depth, big, base, room, lights):
     look = {'t': big.t, 'fl': big.k['fl'], 'pitch': big.pitch, 'roll': big.roll, 'tilt': big.pitch if c['tilt'] is None else c['tilt'] * rad}
     look |= {'lim': [v * rad for v in c['lim']], 'u': away / 40, 'orb': big.k.get('orbr') or 0, 'orb2': c['orb'], 'dim': c['dim']}
     look['p'] = [[round(v, 4) for v in w['d']] for w in stops]
+    if c.get('vault'):
+        look['vault'] = 1
     if c.get('trails'):
         axis = unit(np.array([0.10, 1, 0.24]))  # the pole of dome() in page/star.js
         look['sky'] = [round(float(axis @ v), 5) for v in (big.r, big.u, big.f)] + [c['trails']]

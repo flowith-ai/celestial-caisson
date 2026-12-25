@@ -58,8 +58,8 @@ def web():
     for name in ('hd.mp4', 'film.mp4', 'tall.mp4', 'first.jpg'):
         get(RELEASE + 'web-' + name, ROOT / 'web/dist/film' / name)
     look = ROOT / 'web/dist/look'
-    if not (look / 'star/look.json').is_file():
-        unpack(get(RELEASE + 'web-look-2.tar', look / 'web-look-2.tar'), look)
+    if not (look / 'gate/look.json').is_file():
+        unpack(get(RELEASE + 'web-look-3.tar', look / 'web-look-3.tar'), look)
 
 
 def renderer():

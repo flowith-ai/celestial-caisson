@@ -17,7 +17,7 @@ const glide = (a, u, b, v, T, t) => {
 const VS = `#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const FS = `#version 300 es
-precision highp float;uniform samplerCube B,H,A0,A1,A2;uniform vec3 W,X,Y,Z,P;uniform vec2 C;uniform vec2 dim;uniform float F,K,bar,night,vig,ra,lamp;uniform int N;uniform vec4 sky;uniform vec2 sp;out vec4 o;
+precision highp float;uniform samplerCube B,H,A0,A1,A2;uniform vec3 W,X,Y,Z,P;uniform vec2 C;uniform vec2 dim;uniform float F,K,bar,night,vig,ra,lamp,va;uniform int N;uniform vec4 sky;uniform vec2 sp;out vec4 o;
 vec3 dec(vec3 e){e=pow(e,vec3(2.2));return e/max(1.-e,vec3(.004));}
 float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 vec3 film(vec3 x){x=max(x,0.);float l=dot(x,vec3(.2126,.7152,.0722));vec3 a=x*(2.35*x+.035)/(x*(2.20*x+.62)+.13);vec3 y=vec3(l*(2.35*l+.035)/(l*(2.20*l+.62)+.13));return mix(a,mix(y,a,.8),smoothstep(.6,3.,l));}
@@ -30,7 +30,7 @@ vec3 dome(vec3 d){vec3 a=sky.xyz,x=normalize(cross(a,vec3(0,1,0))),y=cross(x,a),
  return c;}
 void main(){vec2 q=gl_FragCoord.xy-C;float m=smoothstep(bar+1.,bar-1.-.06*(bar-K*.5),abs(q.y));if(m<=0.){o=vec4(0,0,0,1);return;}
  vec3 d=normalize(X*q.x+Y*q.y+Z*F);vec3 c=dec(texture(B,d).rgb);float l=dot(c,vec3(.2126,.7152,.0722));
- c=mix(c,mix(c,l*vec3(.55,.84,1.20),.40*smoothstep(.55,.06,l))*mix(dim.x,dim.y,smoothstep(.15,1.4,l)),night);
+ c=mix(c,mix(c,l*vec3(.55,.84,1.20),.40*smoothstep(.55,.06,l))*mix(dim.x,dim.y,smoothstep(.15,1.4,l)),max(night,va*smoothstep(.40,.62,d.y)));
  vec3 t=texture(H,d).rgb;float s=dot(W,vec3(dec(texture(A0,d).rrr).r,dec(texture(A1,d).rrr).r,dec(texture(A2,d).rrr).r));c+=t*t*4.*s*lamp;
  // The horizon: night deepens upwards, and the trails are mirrored in the lacquer as if in still water
  if(sky.w>0.&&d.y>-.5){float e=smoothstep(-.34,-.02,d.y),n=smoothstep(-.5,-.04,d.y),z=abs(d.y),b=dot(c,vec3(.3,.6,.1));vec3 v=mix(vec3(.0085,.0185,.050),vec3(.0016,.0036,.0125),smoothstep(0.,.6,z))*(1.-.35*smoothstep(.0,-.12,d.y));c=mix(c,v,d.y>0.?1.:e*smoothstep(.16,.05,b));c+=vec3(.022,.0135,.006)*exp(-z*z*90.)*(.35+.65*smoothstep(-.6,1.,dot(normalize(d.xz),normalize(P.xz))));
@@ -139,6 +139,36 @@ export function looker(cv, root) {
       for (const t of [g.tx.b, g.tx.h, ...(g.tx.l || [])]) if (t) gl.deleteTexture(t.t);
       g.tx = {};
     };
+  // when the next place is close by, its files are fetched ahead of time, so only decoding is left on arrival
+  let hot = null;
+  const warm = async (name) => {
+    if (hot?.name === name || got.has(name)) return;
+    const m = (hot = { name, f: new Map() }),
+      dir = root + name + '/',
+      get = (f) => {
+        const p = fetch(dir + f).then((r) => {
+          if (!r.ok) throw Error(f);
+          return r.arrayBuffer();
+        });
+        p.catch(() => m.f.delete(f));
+        m.f.set(f, p);
+        return p;
+      };
+    try {
+      const J = JSON.parse(new TextDecoder().decode(await get('look.json'))),
+        q = [
+          'hue.webp',
+          'air.m4a',
+          ...(J.word ? ['word.m4a'] : []),
+          ...[0, 1, 2, 3, 4, 5].map((i) => (small ? 'm' : 'b') + i + '.webp'),
+          ...J.p.map((_, i) => (small ? 's' : 'l') + i + '.webp'),
+        ],
+        one = async () => {
+          while (q.length && hot === m) await get(q.shift());
+        };
+      await Promise.all([one(), one(), one()]);
+    } catch {}
+  };
   function load(name) {
     const old = got.get(name);
     if (old) return old.ready;
@@ -147,6 +177,11 @@ export function looker(cv, root) {
     const g = { name, tx: {}, ok: false, stop: new AbortController() },
       dir = root + name + '/',
       get = async (f) => {
+        const h = hot?.name === name && hot.f.get(f);
+        if (h) {
+          const b = await h.catch(() => null);
+          if (b) return new Response(b);
+        }
         const r = await fetch(dir + f, { signal: g.stop.signal });
         if (!r.ok) throw Error(f + ' ' + r.status);
         return r;
@@ -431,6 +466,7 @@ export function looker(cv, root) {
     gl.uniform1f(U.vig, mix(0.22, 0.16, open));
     gl.uniform2fv(U.dim, J.dim);
     gl.uniform4fv(U.sky, J.sky || [0, 1, 0, 0]);
+    gl.uniform1f(U.va, J.vault || 0); // where the chart hangs overhead, the sky stays as dark as at night
     gl.uniform2f(U.sp, 0.0022 * st.t, 0.9 * sm((st.t - 0.8) / 11));
     gl.uniform1f(U.ra, max(1e-6, mix(J.orb, J.orb2, fly) / L));
     gl.uniform1f(U.lamp, mix(1, 1.25, night) * (1 + 0.03 * sin(st.t * 2.1) + 0.02 * sin(st.t * 5.3)));

@@ -49,7 +49,7 @@ The position of the Moon follows Meeus, precessed to the epoch of the chart. Che
 | [Star chart](stars/) | 1,454 stars and 306 asterisms at the epoch of 850 CE, drawn as an 8K distance field. |
 | [Sound](sound/) | A score written in Python from recorded orchestral samples, mixed with the narration. |
 | [Titles](titles/) | Subtitles, labels that follow the architecture, and the sources at the end. |
-| [Website](web/) | The caisson in three.js, with six ways to look at it. Light the lamps, walk in, take it apart. Switch between 1452 and today, or set the two side by side and drag the line between them. The film plays here too, and in six places you can stop it and look around. Above the star chart, the stars overhead slowly draw out into rings around the pole. |
+| [Website](web/) | The caisson in three.js, with six ways to look at it. Light the lamps, walk in, take it apart. Switch between 1452 and today, or set the two side by side and drag the line between them. The film plays here too, and in seven places you can stop it and look around. The first are in the golden valley, before the film flies into the well. Above the star chart, the stars overhead slowly draw out into rings around the pole. |
 | [Editions](editions/) | The kit behind the Flowith template. |
 | [Reusable skill](skills/celestial-caisson/SKILL.md) | Instructions for an agent making a new edition. |
 

@@ -176,10 +176,11 @@ export function cinema({ S, snd, enter, wake }) {
     wake();
     if (location.hash.startsWith('#film')) history.replaceState(null, '', location.pathname + location.search);
   }
-  // Six places to look around: the film stops, the picture stays, and going back picks up from the same frame. t is the second the faces were shot at;
+  // Seven places to look around: the film stops, the picture stays, and going back picks up from the same frame. t is the second the faces were shot at;
   // v is how fast the film's camera was moving there (yaw, pitch, roll, push, per second), so stopping and leaving both join on to it
   const SPOT = [
-    { n: 'gold', t: 3.4, v: [-0.011, 0.087, 0, 0.12], near: [0, 8.4], ask: [2.4, 7], say: '金色的漩涡' },
+    { n: 'gold', t: 3.4, v: [-0.011, 0.087, 0, 0.12], near: [0, 5.2], ask: [2.4, 5.2], say: '金色的漩涡' },
+    { n: 'gate', t: 7.3, v: [-0.014, 0.04, 0, 0.2], near: [5.2, 9.3], ask: [5.2, 8.8], say: '小楼阁门前' },
     { n: 'cloud', t: 45, v: [-0.018, 0, -0.01, 0.25], near: [41, 48], ask: [41.5, 46.5], say: '云海' },
     { n: 'hall', t: 57, v: [-0.015, -0.045, -0.05, 0.46], near: [52.5, 61.5], ask: [53.5, 59.5], say: '长殿' },
     { n: 'wheel', t: 86.6, v: [0.006, -0.015, -0.047, 0], near: [80, 95], ask: [82, 91], say: '圈轮里面' },
@@ -210,6 +211,10 @@ export function cinema({ S, snd, enter, wake }) {
       if (look.on) return;
       const s = SPOT.find((s) => t > s.near[0] - 14 && t < s.near[1]);
       if (s && !look.ok(s.n) && (v.paused || ahead(t) > 5)) look.load(s.n).catch(() => {});
+      if (s && look.ok(s.n) && ahead(t) > 5) {
+        const m = SPOT[SPOT.indexOf(s) + 1];
+        if (m && m.near[0] - t < 6) look.warm(m.n);
+      }
     }; // fetched only when close, and after the film has enough to play
   let want = 0,
     back = null,

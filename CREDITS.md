@@ -14,7 +14,7 @@ Both are adapted: precessed to the year 850, projected around the celestial pole
 | Used for | Source |
 | --- | --- |
 | Painted deities on the model and the website | Water and Land Ritual paintings of 1454, [Cleveland Museum of Art](https://clevelandart.org/art/1973.70.1) and [The Metropolitan Museum of Art](https://www.metmuseum.org/art/collection/search/44698), adapted |
-| Timber | [European Walnut Veneer 04](https://polyhaven.com/a/european_walnut_veneer_04), Poly Haven |
+| Timber and bare plaster | [European Walnut Veneer 04](https://polyhaven.com/a/european_walnut_veneer_04), [Smoked Walnut Veneer](https://polyhaven.com/a/smoked_walnut_veneer), [Rough Wood](https://polyhaven.com/a/rough_wood), [Coated Pine](https://polyhaven.com/a/coated_pine) and [White Plaster 02](https://polyhaven.com/a/white_plaster_02), Poly Haven |
 | Score | [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), Versilian Studios. The samples are fetched on request. |
 | Sounds on the website | [Freesound](https://freesound.org/), CC0 recordings |
 

@@ -49,7 +49,7 @@ The position of the Moon follows Meeus, precessed to the epoch of the chart. Che
 | [Star chart](stars/) | 1,454 stars and 306 asterisms at the epoch of 850 CE, drawn as an 8K distance field. |
 | [Sound](sound/) | A score written in Python from recorded orchestral samples, mixed with the narration. |
 | [Titles](titles/) | Subtitles, labels that follow the architecture, and the sources at the end. |
-| [Website](web/) | The caisson in three.js, with six ways to look at it. Light the lamps, walk in, take it apart. |
+| [Website](web/) | The caisson in three.js, with six ways to look at it. Light the lamps, walk in, take it apart. Move the lamp and the paint of 1452 gives way to the timber as it is today. The film plays here too, and in five places you can stop it and look around. |
 | [Editions](editions/) | The kit behind the Flowith template. |
 | [Reusable skill](skills/celestial-caisson/SKILL.md) | Instructions for an agent making a new edition. |
 
@@ -64,11 +64,17 @@ python3 renderer/render.py --size 2560x1072 --n 8 --procs 2 --seg 80 --out rende
 
 Expect one to ten seconds per frame at these settings on an Apple M5 Max; the moving well in the middle is the slowest. The renderer resumes where it stopped.
 
+The places to look around on the website come from the same renderer. This one stops the film in the palace hall and captures the room from all sides, with the light in twelve positions.
+
+```sh
+python3 renderer/around.py hall
+```
+
 To open the website, run `npm install && npm start` in [web](web/). Add the film to it with `python3 fetch.py web`.
 
 ## What is real and what is imagined
 
-The caisson at the end of the film is a reconstruction from published photographs, with dimensions inferred from them. The well in the first half has eleven rings and is an artistic extension of the six in the original. The names given to the six tiers are descriptive. Star positions come from the Huangyou catalogue of the Song dynasty, and many star names were restored from the traditional asterisms because the originals are no longer legible. Quotations from historical texts follow Wikisource.
+The caisson at the end of the film is a reconstruction from published photographs, with dimensions inferred from them. The well in the first half has eleven rings and is an artistic extension of the six in the original. The names given to the six tiers are descriptive. Star positions come from the Huangyou catalogue of the Song dynasty, and many star names were restored from the traditional asterisms because the originals are no longer legible. Quotations from historical texts follow Wikisource. On the website, which timbers count as later repairs is inferred from restoration reports and recent photographs. No one has checked them piece by piece.
 
 ## Rights
 

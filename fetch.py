@@ -2,7 +2,7 @@
 """Fetch the large files that do not live in the repository.
 
   python3 fetch.py film        the finished film, for editions/ and for watching
-  python3 fetch.py web         the three streams the website plays
+  python3 fetch.py web         the film streams and the places to look around on the website
   python3 fetch.py renderer    Open Image Denoise 2.5.1, needed to render frames
   python3 fetch.py samples     the orchestral samples behind the score (VSCO 2 CE, CC0, about 150 MB)
   python3 fetch.py font        LXGW WenKai TC, needed to redraw the star chart (OFL 1.1)
@@ -40,6 +40,16 @@ def get(url: str, to: Path) -> Path:
     return to
 
 
+def unpack(pack: Path, to: Path):
+    root = to.resolve()
+    with tarfile.open(pack) as t:
+        for m in t.getmembers():
+            if not (root / m.name).resolve().is_relative_to(root):
+                raise SystemExit('Unexpected path in the archive.')
+        t.extractall(root)
+    pack.unlink()
+
+
 def film():
     get(RELEASE + 'celestial-caisson.mp4', ROOT / 'film.mp4')
 
@@ -47,6 +57,9 @@ def film():
 def web():
     for name in ('hd.mp4', 'film.mp4', 'tall.mp4', 'first.jpg'):
         get(RELEASE + 'web-' + name, ROOT / 'web/dist/film' / name)
+    look = ROOT / 'web/dist/look'
+    if not (look / 'real/look.json').is_file():
+        unpack(get(RELEASE + 'web-look.tar', look / 'web-look.tar'), look)
 
 
 def renderer():
@@ -58,15 +71,9 @@ def renderer():
         return
     with tempfile.TemporaryDirectory() as d:
         pack = get(f'{OIDN}{here}.tar.gz', ROOT / 'renderer/oidn' / f'{here}.tar.gz')
-        with tarfile.open(pack) as t:
-            root = Path(d).resolve()
-            for m in t.getmembers():
-                if not str((root / m.name).resolve()).startswith(str(root)):
-                    raise SystemExit('Unexpected path in the archive.')
-            t.extractall(d)
+        unpack(pack, Path(d))
         home.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(next(Path(d).iterdir())), home)
-        pack.unlink()
 
 
 def samples():

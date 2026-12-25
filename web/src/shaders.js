@@ -6,7 +6,7 @@ const PULL = `in vec4 aX; uniform float uEx[11];
 vec3 pull(vec3 p, int r){ float e = uEx[r]; return e > 0. ? p + aX.xyz*smoothstep(aX.w*.55, aX.w*.55 + .45, e) : p; }`;
 export const VERT = `${RING}
 #ifdef KIT
-in vec2 aK, aI; in vec4 aE; out vec4 vE; ${PULL}
+in vec2 aK; in vec4 aI, aE; out vec4 vE; out float vH; ${PULL}
 #else
 in vec4 aD;
 #endif
@@ -17,7 +17,7 @@ out vec3 vP, vR, vN; out vec2 vUv; out float vAO; flat out vec4 vD;
 void main(){
   vec4 p = vec4(position, 1.); vec3 n = normal;
   #ifdef KIT
-    p.xyz = pull(p.xyz, int(aI.x + .5)); p = instanceMatrix*p; n = mat3(instanceMatrix)*n; vD = vec4(aI, aK.x, 0.); vAO = aK.y; vE = aE;
+    p.xyz = pull(p.xyz, int(aI.x + .5)); p = instanceMatrix*p; n = mat3(instanceMatrix)*n; vD = vec4(aI.xy, aK.x, aI.z); vH = position.z*aI.w; vAO = aK.y; vE = aE;
   #else
     vD = vec4(aD.xyz, 0.); vAO = aD.w;
   #endif
@@ -49,8 +49,9 @@ in vec3 vP, vR, vN; in vec2 vUv; in float vAO; flat in vec4 vD; out vec4 o;
 in vec2 vRel; uniform sampler2D tN;
 #endif
 #ifdef KIT
-in vec4 vE;
+in vec4 vE; in float vH;
 #endif
+uniform sampler2D tOw, tNw, tWr, tOld; uniform float uNow;
 #if defined(SDF) || defined(COLOR) || defined(PANEL)
 uniform sampler2D tC;
 #endif
@@ -58,7 +59,7 @@ uniform sampler2D tC;
 uniform sampler2D tL;
 #endif
 #ifdef PANEL
-uniform vec2 uGrid; uniform float uWall;
+uniform vec2 uGrid; uniform float uWall; uniform sampler2D tQ;
 #endif
 #ifdef SKY
 uniform sampler2D tC, tG, tHeat;
@@ -82,6 +83,62 @@ float ggx(vec3 N, vec3 V, vec3 L, float a){ float nl = clamp(dot(N,L), 0., 1.); 
 vec3 env(vec3 R, float ro, vec3 L){ // an unseen studio: one broad soft light, a warm patch that follows the lamp, a ring of light outside the well, black elsewhere, so that gold has both light and dark
   float w = .12 + .55*ro, soft = ss(.70 - w, 1.02, dot(R, normalize(uFillD + vec3(-.42,-.30,.10)))), key = ss(.86 - w, 1.02, dot(R, L)), h = (R.z + .56)/(.06 + .24*ro), a = atan(R.y, R.x);
   float halo = exp(-h*h)*(.55 + .45*cos(a*2. - uTime*.16)); return SOFT*soft*uFillI*.50 + WARM*(key*uKeyI*.30 + halo*.34*uFillI) + SOFT*uRide*.12*ss(-.2, 1., -R.z); }
+// ============ today: where the lamp falls, paint peels to the wood of our time. Old wood, scraps of colour, lime ground and new timber are mixed as they are for the real caisson at the end of the film
+float rm(float x, float a, float b, float c, float d){ return c + (d - c)*clamp((x - a)/(b - a), 0., 1.); }
+float left(float pt, float k, float w){ float a = mix(.69, .33, k); return smoothstep(a, a + w, pt); }                 // how much is left: a larger k keeps more
+vec2 disc(vec3 p){ float r = length(p.xy); return .5 + .5*atan(r, p.z + .35)*.6741*p.xy/max(r, 1e-4); }                  // the whole well laid flat as a disc
+float gap(float a, float b){ return abs(mod(a - b + 3.14159, 6.28318) - 3.14159); }
+const vec3 LEFT[7] = vec3[7](vec3(.150,.034,.026), vec3(.040,.056,.074), vec3(.030,.046,.036), vec3(.150,.105,.045), vec3(.018,.017,.016), vec3(.27,.245,.20), vec3(.12,.092,.068));
+// Which parts are repairs, inferred from reports and photographs, never checked piece by piece: a patch here and there in the carved clouds, one eighth of the moulding, one spoke of four, the curved beams and most posts. Pavilions, railings and brackets carry their own
+float newer(int ring, int pg, float th, vec3 p){
+  if (ring == 0) return step(gap(th, 4.4454), .1309); if (ring == 3) { float a = min(min(gap(th, 2.525), gap(th, 3.438)), gap(th, 6.026)); return step(a, .085)*step(.955, p.z - a*.35); }
+  if (ring == 5) return step(gap(th, 2.3562), .3927); if (ring == 6) { float a = min(min(gap(th, 1.1275), gap(th, 4.154)), gap(th, 5.213)); return step(a, .10)*step(1.60, p.z - a*.5); }
+  if (ring == 9 && pg == 3) return 1.; if (ring == 9 && pg == 9) { float k = floor(mod(th/.785398, 8.)); return k == 1. || k == 4. || k == 6. ? 0. : 1.; }
+  if (ring == 10) return step(p.x, -.50)*step(abs(p.y), .06)*step(p.z, 2.1); if (ring == 1) return step(.92, gap(th, 3.35)); return 0.; }
+void today(inout vec3 alb, inout float met, inout float rough, inout float ao, inout vec3 N, vec3 c0, float gold, int ring, int pg, float seed, float th, float cav, float q, vec2 gx, vec2 gy){
+  vec3 wr = textureGrad(tWr, vUv*.24 + seed*vec2(5.3, 9.1), gx*.24, gy*.24).rgb; float pt = wr.r, thr = clamp(.40 + (pt - .5)*1.25, .10, .80), k = ss(thr - .02, thr + .02, q), rim = ss(thr - .055, thr - .025, q)*(1. - k); if (k + rim <= 0.) return;
+  vec3 oc = textureGrad(tOw, vUv*.34 + seed*vec2(37.1, 91.7), gx*.34, gy*.34).rgb; const vec3 LW = vec3(.30,.59,.11); float ol = dot(oc, LW), ck = 1. - ss(.012, .055, ol), age = 0., dk = 0.; bool cloud = false;
+  vec3 tone = vec3(.80,.79,.77), lk = vec3(.40,.18,.10);
+  #if defined(RELIEF)
+    cloud = true; tone = ring == 0 ? vec3(.54,.54,.52) : ring == 3 ? vec3(.40,.40,.34) : ring == 6 ? (mod(floor(th/.785398 + .5), 2.) < .5 ? vec3(.36,.33,.25) : vec3(.64,.64,.61)) : ring == 8 ? vec3(.34,.34,.30) : vec3(.40,.41,.34);
+    lk = ring == 0 ? vec3(.10,.06,.90) : ring == 3 ? vec3(.20,.12,.70) : ring == 6 ? (tone.r < .5 ? vec3(.20,.84,.45) : vec3(.14,.24,.88)) : ring == 8 ? vec3(.66,.42,.42) : vec3(.20,.36,.62);
+  #elif defined(KIT)
+    tone = vec3(.22,.19,.15)*(.75 + .5*fract(seed*7.7)); lk = ring == 1 ? vec3(.22,.10,.66) : vec3(.46,.14,.02); if (ring == 1) tone = vec3(.83,.80,.74); dk = ring == 1 ? 0. : pg == 0 || pg == 6 ? .75 : pg == 3 ? .53 : pg == 5 ? .12 : .32; { float b = vD.w; age = mod(floor(b/(vH < .150 ? 1. : vH < .214 ? 2. : 4.)), 2.); if (b > 7.5) { dk = 0.; tone = vec3(.78,.77,.75); lk = vec3(.4,.18,.10); } }
+  #elif defined(WOOD)
+    if (ring == 5) { tone = vec3(.62,.68,.58); lk = vec3(.97,.22,.20); } else if (ring == 9) { tone = vec3(.62,.62,.60); lk = vec3(.50,.2,.2); } if (ring == 9 && pg == 3) dk = .5;
+  #endif
+  #ifndef KIT
+    age = newer(ring, pg, th, vR);
+  #endif
+  float hh = 1. - ss(.42, .96, cav), edge = ss(.90, 1., cav);
+  vec3 w = oc*vec3(1.05,1.,.95)*(cloud ? mix(tone, vec3(1.), .35) : tone); w = mix(w, vec3(.135,.095,.062)*tone, (1. - ss(.012, .10, ol))*.16); if (cloud) w = mix(w, vec3(rm(ol, .02, .34, .16, .46))*tone, .62);
+  vec3 pl = vec3(.52,.47,.37)*wr.g*tone*rm(ol, .04, .28, .80, 1.10); w = mix(w, pl, left(pt, lk.z, .07)*(1. - ck*.85)*.92);
+  bool isg = gold > .5 || pg == 3; vec3 rem = LEFT[min(pg, 6)];
+  #if defined(SDF) || defined(COLOR)
+    rem = mix(c0, vec3(dot(c0, LW)), .34)*vec3(.60,.55,.46);
+  #endif
+  rem *= rm(ol, .04, .30, .62, 1.30); float kg = isg ? left(pt, lk.y, .045)*(1. - ck) : 0., kp = isg ? 0. : left(pt, lk.x, .045)*(1. - ck); if (isg) rem = vec3(.150,.105,.045)*rm(ol, .04, .30, .62, 1.30); w = mix(w, rem, max(kg, kp)*.88);
+  if (cloud) { w *= mix(vec3(1.), vec3(.23,.205,.175), hh); w = mix(w, mix(tone, vec3(1.), .4)*vec3(.60,.55,.45), edge*.22); }
+  w = mix(w, vec3(.215,.185,.150), ss(.20, .88, N.z)*ss(.35, .62, pt)*.60);
+  float og = clamp(kg*rm(ol, .04, .20, .30, .97)*(cloud ? 1. - hh : 1.), 0., 1.); w = mix(w, mix(vec3(.72,.385,.105), vec3(1.,.660,.255), ss(.4, .6, pt))*vec3(.58,.56,.50), og*.88);
+  w *= vec3(.76,.655,.505); float mt = ss(.05, .5, og)*.9, ro = .84 - .22*og;
+  #ifdef PANEL
+    #ifdef SCROLL
+      w = vec3(.020,.060,.105)*rm(ol, .04, .30, .5, 1.1)*(.6 + .5*pt)*.45;
+    #else
+      { float cell = floor(vUv.x); vec2 g = (vec2(mod(cell, uGrid.x), uGrid.y - 1. - floor(cell/uGrid.x)) + vec2(fract(vUv.x), clamp(vUv.y, .004, .996)))/uGrid; w = textureGrad(tQ, g, gx/uGrid, gy/uGrid).rgb*rm(ol, .05, .30, .82, 1.08); if (ring < 9) w *= uWall; }
+    #endif
+    mt = 0.; ro = .8; age = 0.;
+  #endif
+  #ifdef SKY // the star chart today: a blue-black board, its gold lines still there but dim
+    w = mix(alb*vec3(.55,.60,.66), vec3(.030,.040,.055)*rm(ol, .04, .30, .5, 1.3), .55*(1. - gold)); mt = met*.55; ro = mix(rough, .7, .5); age = 0.;
+  #endif
+  if (age > .5) { float r = fract(seed*13.7); vec3 nc = textureGrad(tNw, vUv*.52 + seed*vec2(23.3, 57.9), gx*.52, gy*.52).rgb, tn = mix(vec3(.46,.66,.42), vec3(.86,1.46,1.0), r); nc = mix(nc, nc*vec3(.33,.27,.33)*1.44, dk)*mix(tn, vec3(.62,.86,.58), .35)*rm(pt, .35, .65, .88, 1.08); nc *= mix(.80, 1.14, wr.b); if (cloud) nc *= mix(vec3(.84,.84,.86), vec3(.34,.25,.22), hh); w = nc; mt = 0.; ro = .46; }
+  alb = mix(alb, w, k); met = mix(met, mt, k); rough = mix(rough, ro, k); 
+  #ifndef PANEL
+    alb = mix(alb, vec3(.42,.37,.28)*wr.g, rim*.8); met *= 1. - rim*.8;
+  #endif
+  }
 void main(){
   int ring = int(vD.x + .5), pg = int(vD.z + .5); float seed = vD.y, ao = vAO, cav = 1.; vec4 rg = uRing[ring];
   float th = atan(vR.y, vR.x), on = rg.z; { float a = abs(mod(th - 2.2 + 3.14159, 6.28318) - 3.14159)/3.14159; on = ss(0., 1., clamp(on*1.7 - a*.7, 0., 1.)); } if (on <= .0005) { o = vec4(0.,0.,0.,1.); return; }
@@ -161,6 +218,7 @@ void main(){
     gc *= mix(vec3(.42,.26,.16), vec3(1.), ss(.25, .95, cav));
   #endif
   vec3 alb = mix(c, gc, gold); rough = mix(rough, mix(.50, .33, leaf.x) + .10*(misc.b - .5), gold);
+  vec2 dgx = dFdx(vUv), dgy = dFdy(vUv); if (uNow > .001 && !back) { float q = texture(tOld, disc(vR)).r*uNow; if (q > .02) today(alb, met, rough, ao, N, c, gold, ring, pg, seed, th, cav, q, dgx, dgy); }
   N = normalize(N + (abs(Ng.z) > .9 ? vec3(gn, 0.) : vec3(-gn.x*Ng.y, gn.x*Ng.x, gn.y))*mix(.10, .16, gold)*fine);
   // ---- light
   vec3 F0 = mix(vec3(.028*spec), alb, met), dif = alb*(1.-met), L = uKey - vP; float d2 = dot(L,L), d = sqrt(d2); L /= d; vec2 pq = gl_FragCoord.xy*uVp.x - vec2(uVp.y, 1.) - uPool.xy; float pool = mix(1., .42 + 1.30*exp(-dot(pq, pq)*uPool.w), uPool.z), sh = shadow(vP, Ng, d), kI = uKeyI*rg.w/(1. + uFall*d2)*sh*pool, a = rough*rough, aw = clamp(a + .14/(d + .3), 0., 1.);

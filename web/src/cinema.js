@@ -1,4 +1,5 @@
 // The film: one continuous take. The line underneath is divided by scene; a tap goes there, and "step inside" pauses and opens the matching view of the well
+import { looker } from './look.js';
 const $ = (s) => document.querySelector(s),
   TO = [
     [0, 5],
@@ -86,6 +87,10 @@ export function cinema({ S, snd, enter, wake }) {
   const paint = () => {
       const t = v.currentTime;
       finale(t);
+      const n = near(t);
+      box.classList.toggle('near', !!n);
+      ready(t);
+      box.classList.toggle('ask', !!n && !v.paused && t > n.ask[0] && t < n.ask[1] && !look.on);
       seg.forEach((b, i) => {
         b.style.setProperty('--p', Math.max(0, Math.min(1, (t - at[i]) / (end[i] - at[i]))).toFixed(4));
         b.setAttribute('aria-current', t >= at[i] && t < end[i]);
@@ -133,6 +138,10 @@ export function cinema({ S, snd, enter, wake }) {
     if (!on) return;
     on = false;
     cancelAnimationFrame(raf);
+    want++;
+    back = null;
+    look.stop();
+    word();
     v.pause();
     S.off = false;
     snd.duck(false);
@@ -143,9 +152,95 @@ export function cinema({ S, snd, enter, wake }) {
       if (!on) box.hidden = true;
     }, 900);
     wake();
-    if (location.hash === '#film') history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash.startsWith('#film')) history.replaceState(null, '', location.pathname + location.search);
   }
-  const walk = () => {
+  // Five places to look around: the film stops, the picture stays, and going back picks up from the same frame. t is the second the faces were shot at
+  const SPOT = [
+    { n: 'gold', t: 3.4, near: [0, 8.4], ask: [2.4, 7], say: '金色的漩涡' },
+    { n: 'cloud', t: 45, near: [41, 48], ask: [41.5, 46.5], say: '云海' },
+    { n: 'hall', t: 57, near: [52.5, 61.5], ask: [53.5, 59.5], say: '长殿' },
+    { n: 'wheel', t: 86.6, near: [80, 95], ask: [82, 91], say: '圈轮里面' },
+    { n: 'real', t: 123.4, near: [119, 128.5], ask: [120, 126], say: '真藻井里面' },
+  ];
+  const cv = $('#look'),
+    near = (t) => SPOT.find((s) => t >= s.near[0] && t < s.near[1]),
+    look = looker(cv, 'look/'),
+    box2 = () => {
+      const r = v.getBoundingClientRect(),
+        a = v.videoWidth / v.videoHeight || 2.388,
+        c = getComputedStyle(v).objectFit === 'cover',
+        k = c ? Math.max(r.width / a, r.height) : Math.min(r.height, r.width / a);
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, k, h: c ? r.height : k };
+    },
+    word = () => {
+      const a = look.on && !look.out;
+      $('#walk b').textContent = a ? '回到影片' : '走进这里';
+      document.body.classList.toggle('look', a);
+    };
+  const ahead = (t) => {
+      for (let i = 0; i < v.buffered.length; i++)
+        if (t >= v.buffered.start(i) - 0.1 && t <= v.buffered.end(i)) return v.buffered.end(i) - t;
+      return 0;
+    },
+    ready = (t) => {
+      if (look.on) return;
+      const s = SPOT.find((s) => t > s.near[0] - 14 && t < s.near[1]);
+      if (s && !look.ok(s.n) && (v.paused || ahead(t) > 5)) look.load(s.n).catch(() => {});
+    }; // fetched only when close, and after the film has enough to play
+  let want = 0,
+    back = null;
+  const lookIn = async (then) => {
+      const s = near(v.currentTime);
+      if (look.on || !s) return;
+      const w = ++want,
+        ok = look.load(s.n).then(
+          () => true,
+          () => false,
+        ),
+        late = v.currentTime > s.t + 0.05;
+      if (v.currentTime < s.t - 0.05) {
+        /* not there yet: glide on a little faster and stop on the frame */ v.playbackRate = Math.min(
+          4,
+          Math.max(1, (s.t - v.currentTime) / 0.8),
+        );
+        if (v.paused) await v.play().catch(() => {});
+        while (w === want && on && !v.paused && v.currentTime < s.t - 0.02) await new Promise(requestAnimationFrame);
+        v.playbackRate = 1;
+      }
+      if (w !== want || !on) return;
+      v.pause();
+      if (!late) v.currentTime = s.t;
+      if (!(await ok)) return false;
+      if (w !== want || !on) return;
+      cv.setAttribute('aria-label', s.say + '，拖动画面往四面看');
+      look.hush(!snd.on);
+      look.enter(s.n, box2);
+      if (late) {
+        /* already past it: dissolve, then wind the film back underneath */ back = () => {
+          back = null;
+          v.currentTime = s.t;
+        };
+        setTimeout(() => back?.(), 600);
+      }
+      word();
+      show();
+      then?.();
+      return true;
+    },
+    lookOut = (go) => {
+      want++;
+      if (!look.on) return;
+      back?.();
+      look.leave(() => {
+        if (on && go) play();
+      });
+      word();
+      show();
+    };
+  cv.addEventListener('touched', () => box.classList.add('seen'));
+  const walk = async () => {
+    if (look.on) return lookOut(true);
+    if (near(v.currentTime) && (await lookIn()) !== false) return;
     const t = v.currentTime,
       [, view, fl] = TO.findLast((k) => t >= k[0] - 0.01) || TO[0];
     close();
@@ -157,7 +252,8 @@ export function cinema({ S, snd, enter, wake }) {
   $('#play').addEventListener('click', toggle);
   // Held upright, a phone gets the portrait cut (the middle of the frame, type reset); turning it carries on from the same second
   let hd = !!v.canPlayType('video/mp4; codecs="hvc1.1.6.L123.B0"');
-  /* HEVC where it plays, for the sharper file; otherwise, or on any error, the ordinary one */ const tall = matchMedia('(max-aspect-ratio:4/5)'),
+  /* HEVC where it plays, for the sharper file; otherwise, or on any error, the ordinary one */ const tall =
+      matchMedia('(max-aspect-ratio:4/5)'),
     pick = () => {
       const f = tall.matches ? 'film/tall.mp4' : hd ? 'film/hd.mp4' : 'film/film.mp4';
       if (v.getAttribute('src') === f) return;
@@ -182,8 +278,39 @@ export function cinema({ S, snd, enter, wake }) {
       e.stopPropagation();
     },
     { passive: false },
-  );
+  ); // at those places, dragging the picture stops the film and turns with the hand
+  let pull = null,
+    moved = 0;
+  v.addEventListener('pointerdown', (e) => {
+    pull = near(v.currentTime) ? { x: e.clientX, y: e.clientY } : null;
+    moved = 0;
+  });
+  addEventListener('pointerup', () => {
+    pull = null;
+  });
+  addEventListener('pointercancel', () => {
+    pull = null;
+  });
+  v.addEventListener('pointermove', (e) => {
+    if (!pull || Math.hypot(e.clientX - pull.x, e.clientY - pull.y) < 8) return;
+    const p = pull;
+    pull = null;
+    moved = performance.now();
+    let up = false;
+    addEventListener(
+      'pointerup',
+      () => {
+        up = true;
+        moved = performance.now();
+      },
+      { once: true },
+    );
+    lookIn(() => {
+      if (!up) look.down(e);
+    });
+  });
   v.addEventListener('click', (e) => {
+    if (moved && performance.now() - moved < 500) return;
     if (hid && matchMedia('(pointer:coarse)').matches) return;
     toggle();
   });
@@ -238,6 +365,19 @@ export function cinema({ S, snd, enter, wake }) {
         b = e.target.closest?.('button,a');
       if (k === 'Tab') return show();
       e.stopImmediatePropagation();
+      if (look.on) {
+        if (b && (k === 'Enter' || k === ' ')) return;
+        const a = { ArrowLeft: [-0.7, 0], ArrowRight: [0.7, 0], ArrowUp: [0, 0.5], ArrowDown: [0, -0.5] }[k];
+        if (a) {
+          e.preventDefault();
+          look.turn(...a);
+        }
+        if (k === 'Escape' || k === ' ') {
+          e.preventDefault();
+          k === 'Escape' && !$('#about').hidden ? $('#aboutBtn').click() : lookOut(true);
+        }
+        return;
+      }
       if (b && (k === 'Enter' || k === ' ')) return show();
       if (k === 'Escape') return $('#about').hidden ? close() : $('#aboutBtn').click();
       const d = { ArrowLeft: -5, ArrowRight: 5 }[k];
@@ -260,6 +400,7 @@ export function cinema({ S, snd, enter, wake }) {
   });
   snd.film = (m) => {
     v.muted = m;
+    look.hush(m);
   };
   v.addEventListener('error', () => {
     if (hd && !tall.matches) {
@@ -271,7 +412,8 @@ export function cinema({ S, snd, enter, wake }) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && on) v.pause();
   });
-  if (location.hash === '#film') open(0);
+  const h = /^#film(?:=(\d+))?$/.exec(location.hash);
+  if (h) /* #film=41 starts at the 41st second */ open(+(h[1] || 0));
   return {
     open,
     close,

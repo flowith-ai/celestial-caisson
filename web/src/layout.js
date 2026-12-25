@@ -801,4 +801,21 @@ export function matrices({ items, wob = 1 }, rnd) {
     return m;
   });
 }
+// Is a piece old or a later repair? 1 body, 2 lower eaves, 4 upper eaves, 8 = pale wood such as railings and brackets. Inferred from reports of the restoration and photographs of the ceiling today
+// (railings and hanging trim almost all new, about three pavilions in four new throughout, one stretch of old brackets left), never checked piece by piece
+const far = (a, b) => abs(((((a - b + Math.PI) % TAU) + TAU) % TAU) - Math.PI),
+  seq = {};
+export function ages(p, rnd) {
+  return p.items.map((h) => {
+    const r = rnd(),
+      u = rnd(),
+      th = h.th;
+    if (p.kind === 'DOUGONG') return far(th, 3.35) + (r - 0.5) * 0.1 > 0.92 ? 15 : 8;
+    if (p.kind === 'RAIL' || p.kind === 'FASCIA') return r > 0.05 ? 15 : 8;
+    if (p.kind === 'GALLERY') return r < 0.8 ? 7 : 0;
+    const n = { P1: 32, P2: 16, P3: 32, P4: 4 }[p.ring],
+      c = Math.round(((((th % TAU) + TAU) % TAU) / TAU) * n);
+    return (c * 7 + (c >> 2)) % 4 === 1 ? (u < 0.74 ? 0 : u < 0.87 ? 2 : 4) : u < 0.88 ? 7 : u < 0.94 ? 5 : 3;
+  });
+}
 export { rng };

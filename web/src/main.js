@@ -16,6 +16,7 @@ import {
   sky,
   parts,
   matrices,
+  ages,
 } from './layout.js';
 import { loadKit } from './kit.js';
 import { VERT, FRAG, DEPTHV, DEPTHF, QUADV, DOWN, UP, AO, AOB, HALFD, DOF, FINAL, VOL, VOLB, RING } from './shaders.js';
@@ -48,6 +49,19 @@ try {
   document.body.classList.add('fail');
   throw new Error('no webgl2');
 }
+// Short of memory, a browser may take the canvas away. Open the page again when it does, and stop after losing it twice in a row
+canvas.addEventListener('webglcontextlost', () => {
+  const n = +sessionStorage.lost || 0;
+  if (performance.now() > 6e4) sessionStorage.lost = 1;
+  else sessionStorage.lost = n + 1;
+  if (n < 2 || performance.now() > 6e4) {
+    const go = () => {
+      if (!document.hidden && !document.body.classList.contains('film')) location.reload();
+      else setTimeout(go, 700);
+    };
+    setTimeout(go, 500);
+  }
+});
 R.outputColorSpace = T.LinearSRGBColorSpace;
 R.toneMapping = T.NoToneMapping;
 R.setClearColor(0, 1);
@@ -184,6 +198,11 @@ const U = {
   tGlow: { value: null },
   uSky: { value: 1 },
   uWall: { value: 1 },
+  uNow: { value: 0 },
+  tOw: { value: null },
+  tNw: { value: null },
+  tWr: { value: null },
+  tOld: { value: null },
 };
 const GW = 64,
   glow = new Float32Array(GW * 4).fill(1),
@@ -193,6 +212,55 @@ glowT.wrapS = T.RepeatWrapping;
 glowT.magFilter = glowT.minFilter = T.LinearFilter;
 glowT.needsUpdate = true;
 U.tGlow.value = glowT;
+// ============ today: a round map of where the lamp has been, carried by the wood. Paint peels under the light and grows back once it moves on
+const NS = LOW ? 72 : 112,
+  nowV = new Float32Array(NS * NS),
+  nowP = [],
+  nowT = new T.DataTexture(new Uint8Array(NS * NS * 4), NS, NS);
+nowT.magFilter = nowT.minFilter = T.LinearFilter;
+U.tOld.value = nowT;
+{
+  const E = [
+    [1.87, -0.006, 0],
+    [1.66, 0.2, 0],
+    [1.52, 0.22, 1],
+    [1.5, 0.32, 1],
+    [1.5, 0.34, 2],
+    [1.53, 0.9, 2],
+    [1.49, 0.92, 3],
+    [1.42, 1.04, 3],
+    [1.38, 1.05, 4],
+    [1.38, 1.41, 4],
+    [1.34, 1.42, 5],
+    [1.16, 1.56, 5],
+    [1.15, 1.57, 6],
+    [1.02, 1.66, 6],
+    [1.0, 1.67, 7],
+    [1.0, 1.83, 7],
+    [0.98, 1.84, 8],
+    [0.8, 1.92, 8],
+    [0.79, 1.93, 9],
+    [0.63, 2.2, 9],
+    [0.6, 1.95, 10],
+    [0.35, 1.95, 10],
+    [0.3, 2.36, 10],
+    [0, 2.36, 10],
+  ].map(([r, z, i]) => [Math.atan2(r, z + 0.35) * 0.6741, r, z, i]);
+  for (let j = 0; j < NS; j++)
+    for (let i = 0; i < NS; i++) {
+      const x = ((i + 0.5) / NS) * 2 - 1,
+        y = ((j + 0.5) / NS) * 2 - 1,
+        f = hypot(x, y);
+      if (f > 1) continue;
+      let e = 1;
+      while (e < E.length - 1 && E[e][0] > f) e++;
+      const A = E[e - 1],
+        B = E[e],
+        k = cl((A[0] - f) / (A[0] - B[0] || 1)),
+        r = mix(A[1], B[1], k);
+      nowP.push([j * NS + i, (x / f) * r, (y / f) * r, mix(A[2], B[2], k), k < 0.5 ? A[3] : B[3]]);
+    }
+}
 const mat = (defs, un = {}) =>
   new T.ShaderMaterial({
     glslVersion: T.GLSL3,
@@ -232,7 +300,8 @@ function put(g, m, shadow = true, sg) {
 }
 let prof = null;
 
-const hi = []; // finer textures, swapped in while they are being looked at
+const olden = [],
+  hi = []; // finer textures, swapped in while they are being looked at
 const swap = (u, name, url, o) =>
   hi.push(async () => {
     const old = u[name].value,
@@ -315,8 +384,10 @@ async function load() {
   const pan = async (k, geo, asp) => {
     const [c, g] = await Promise.all([tex(`tex/${k}_p_lo.webp`, { srgb: true, clamp: true }), tex(`tex/${k}_g.webp`, { clamp: true })]),
       u = { tC: { value: c }, tL: { value: g }, uGrid: { value: new T.Vector2(k === 'W' ? 4 : 8, 2) } };
-    const o = put(geo(), mat({ PANEL: 1, uAsp: asp }, { ...u }));
+    u.tQ = { value: null };
+    const o = put(geo(), mat({ PANEL: 1, uAsp: asp }, u));
     swap(u, 'tC', `tex/${k}_p.webp`, { srgb: true, clamp: true });
+    olden.push([u, k]);
     return o;
   };
   await Promise.all([
@@ -343,15 +414,14 @@ async function load() {
     p2,
     kitP.then(async (kit) => {
       const m = mat({ KIT: 1 }),
-        rnd = own('kit');
+        rnd = own('kit'),
+        rNow = own('now');
       for (const p of parts(kit)) {
         const M = matrices(p, rnd),
           r = RINGS.indexOf(p.ring === 'P4' ? 'S' : p.ring),
-          sd = new Float32Array(M.length * 2);
-        M.forEach((_, i) => {
-          sd[2 * i] = r;
-          sd[2 * i + 1] = rnd();
-        });
+          ag = ages(p, rNow),
+          sd = new Float32Array(M.length * 4);
+        M.forEach((_, i) => sd.set([r, rnd(), ag[i], p.kind === 'HALL_S' ? 2.05 : 1], 4 * i));
         for (const { g, lo } of (p.ring === 'P4' && kit[p.kind + 'X']) || kit[p.kind])
           for (const [src, mt, sc] of [
             [g, m, scene],
@@ -360,7 +430,7 @@ async function load() {
             const geo = new T.BufferGeometry();
             for (const k in src.attributes) geo.setAttribute(k, src.attributes[k]);
             geo.setIndex(src.index);
-            geo.setAttribute('aI', new T.InstancedBufferAttribute(sd, 2));
+            geo.setAttribute('aI', new T.InstancedBufferAttribute(sd, 4));
             const o = new T.InstancedMesh(geo, mt, M.length);
             M.forEach((x, i) => o.setMatrixAt(i, x));
             o.frustumCulled = false;
@@ -377,6 +447,23 @@ async function load() {
     const o = U.tGrain.value;
     U.tGrain.value = await tex('tex/grain.webp');
     o.dispose();
+  });
+  hi.unshift(async () => {
+    const c = { srgb: true, clamp: true },
+      [a, b, w, ...q] = await Promise.all([
+        tex('tex/n_old.webp', { srgb: true }),
+        tex('tex/n_new.webp', { srgb: true }),
+        tex('tex/n_wear.webp'),
+        ...olden.map(([, k]) => tex(`tex/${k}_q_lo.webp`, c)),
+      ]);
+    U.tOw.value = a;
+    U.tNw.value = b;
+    U.tWr.value = w;
+    olden.forEach(([u, k], i) => {
+      u.tQ.value = q[i];
+      if (!LOW) swap(u, 'tQ', `tex/${k}_q.webp`, c);
+    });
+    S.now = true;
   });
   for (const f of hi) {
     await f().catch((e) => {
@@ -1702,7 +1789,7 @@ function lightUp() {
   document.body.classList.add('lit');
   $('#light').blur();
   mark2();
-  HINT[0] = '点一处，凑近看';
+  HINT[0] = '灯照到的地方，是今天的样子；点一处，凑近看';
   hintE.classList.remove('in');
   later(4, () => S.view === 0 && !S.demo && hint());
   [0, 2, 4, 7, 9].forEach((n, i) => later(i * 0.11, () => snd.chime(note(n), 0.1, i % 2 ? 0.3 : -0.3, 4)));
@@ -1919,6 +2006,59 @@ function update(dt) {
   if (S.snap || S.w < 1 || S.view === 5) S.key.copy(cur.key);
   else S.key.lerp(cur.key, 1 - exp(-9 * dt));
 }
+const nm = new T.Matrix4(),
+  TIER = [0, 0, 0, 1, 1, 2, 3, 3, 4, 5, 5];
+function nowUp(dt) {
+  // lit is today; left alone, and in the sky and the endless view, it stays 1452
+  const a = S.now && S.lit && S.L >= 1 && S.over && !S.demo && S.idle < 5 && S.w > 0.5 && S.view < 4 && cur.dome < 0.4 && cur.deep < 0.4;
+  S.nowA = ease(S.nowA || 0, a ? 1 : 0, a ? 1.6 : 1.1, dt);
+  if (S.nowA < 0.004 && !S.old) {
+    U.uNow.value = 0;
+    return;
+  }
+  const as = asp(),
+    e = nm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements,
+    un = as < 1 ? as : 1,
+    side = S.view === 3 ? cur.fgap : 0,
+    ck = max(S.F || 0, S.view === 1 ? 1 : 0, S.view === 3 ? 1 - side : 0),
+    R0 = mix(0.16, 0.24, ck) * un,
+    R1 = mix(0.8, 1.1, ck) * un,
+    up = 1 - exp(-dt * 5.5),
+    dn = 1 - exp(-dt * 0.62),
+    hit = side > 0.01 && pick(S.sx, S.sy),
+    tier = hit ? (S.tier = TIER[hit.i]) : side > 0.01 ? S.tier : -1,
+    b = nowT.image.data,
+    C = ring.map((r) => [cos(r.v.y), sin(r.v.y), r.v.x]);
+  let any = 0;
+  for (const [k, x, y, z, i] of nowP) {
+    const [c, s, dz] = C[i],
+      X = x * c - y * s,
+      Y = x * s + y * c,
+      Zz = z + dz,
+      w = e[3] * X + e[7] * Y + e[11] * Zz + e[15];
+    let t = 0;
+    if (w > 0.02) {
+      const u = ((e[0] * X + e[4] * Y + e[8] * Zz + e[12]) / w - S.sx) * as,
+        v = (e[1] * X + e[5] * Y + e[9] * Zz + e[13]) / w - S.sy;
+      t = S.nowA * mix(1 - sm((hypot(u, v) - R0) / (R1 - R0)), TIER[i] === tier ? 1 : 0, side);
+    }
+    const o = nowV[k],
+      n = o + (t - o) * (t > o ? up : dn);
+    nowV[k] = n < 0.003 ? 0 : n;
+    any = max(any, n);
+    b[k * 4] = n * 255;
+  }
+  S.old = any > 0.004;
+  U.uNow.value = 1;
+  nowT.needsUpdate = true;
+}
+// the key for the opened view: fades in with the old wood and gives way to the hint
+const ageE = $('#age');
+let ageOn = false;
+function ageUp() {
+  const a = S.old && S.nowA > 0.5 && S.view === 3 && S.w >= 1 && cur.fgap > 0.4 && S.tier >= 0 && !S.off && !hintE.classList.contains('in');
+  if (a !== ageOn) ageE.classList.toggle('in', (ageOn = a));
+}
 function heatUp(dt) {
   // warmth left on the star chart (look up, turn)
   let h = null;
@@ -2006,7 +2146,12 @@ function skies(dt) {
   snd.sky(S.view === 4 ? 1 : 0, 0.7);
   // two guest stars near the pole that never set and turn with the sky; they brighten when pointed at and open the template and the source
   ke.forEach((e, i) => {
-    tmp.copy(KE[+(innerWidth < innerHeight)][i]).applyMatrix3(D.M).multiplyScalar(5).add(cam.position).project(cam);
+    tmp
+      .copy(KE[+(innerWidth < innerHeight)][i])
+      .applyMatrix3(D.M)
+      .multiplyScalar(5)
+      .add(cam.position)
+      .project(cam);
     const on = S.view === 4 && S.w > 0.9 && S.vt > 5 && tmp.z < 1 && abs(tmp.x) < 0.95 && abs(tmp.y) < 0.9;
     e.style.transform = `translate(${(((tmp.x + 1) / 2) * innerWidth).toFixed(1)}px,${(((1 - tmp.y) / 2) * innerHeight).toFixed(1)}px)`;
     if (on !== e.classList.contains('in')) {
@@ -2270,6 +2415,8 @@ function draw() {
 }
 function step(dt) {
   update(dt);
+  nowUp(dt);
+  ageUp();
   heatUp(dt);
   skies(dt);
   draw();

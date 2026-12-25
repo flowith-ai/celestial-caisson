@@ -49,7 +49,7 @@ python3 editions/edition.py editions/examples/friends.csv --cards-only
 | [星图](stars/) | 公元 850 年历元的 1,454 颗星、306 个星官，画成 8K 距离场。 |
 | [声音](sound/) | 用 Python 写的配乐，取自真实乐器的采样，再和旁白混音。 |
 | [字幕](titles/) | 字幕、跟着建筑走的注释，以及片尾的史料。 |
-| [网站](web/) | 用 three.js 做的藻井，六种看法。点灯、走进去、一层层拆开。 |
+| [网站](web/) | 用 three.js 做的藻井，六种看法。点灯、走进去、一层层拆开。灯照到哪里，哪里就从 1452 年的彩画变成今天的旧木。影片也在里面放，有五处可以停下来往四面看。 |
 | [同款工具](editions/) | Flowith 模板背后的程序。 |
 | [可复用的 skill](skills/celestial-caisson/SKILL.md) | 给 Agent 的制作说明。 |
 
@@ -63,6 +63,12 @@ python3 renderer/render.py --size 2560x1072 --n 8 --procs 2 --seg 80 --out rende
 ```
 
 按这组参数，Apple M5 Max 上每帧约一到十秒，中段转动的井最慢；中断后会接着渲。
+
+网站里能四面看的那几处，也是同一个渲染器拍的。下面这条命令让影片停在长殿，把四周和十二个位置的灯光都拍下来。
+
+```sh
+python3 renderer/around.py hall
+```
 
 网站在 [web](web/) 里运行 `npm install && npm start`。要在网站里放影片，先运行 `python3 fetch.py web`。
 

@@ -33,12 +33,17 @@ from dn import Dn
 # may be, in the units of the scene. el, els: preferred height of its orbit in degrees, and the range it may use.
 # orb: its radius. kq, kn: its light. gain, dim: exposure of that light, and how dark the place gets without it.
 # lim: how far down and up one can look. tilt: where the view settles; None keeps the angle of the film.
+# scene: settings of the scene that differ from the film. trails: how bright the star trails are that the website draws
+# live around the axis of the sky, so the faces leave the sky empty (trail=-1). word: the line of narration being spoken
+# at that second, as start and end; its clip is look/<place>/word.m4a.
 PLACES = {
-    'gold': dict(t=3.4, up='sky', r=0.52, far=0.9, el=-16, els=(-34, 2), fill=0.7, orb=0.02, kq=1.15, kn=0, film=False, lim=(-62, 26), tilt=None, gain=2, dim=(0.22, 0.5)),
-    'cloud': dict(t=45, up='sky', r=40, far=46, el=-16, els=(-26, -4), fill=0.8, orb=0.985, kq=0, kn=0, film=True, lim=(-66, 77), tilt=None, gain=1, dim=(0.3, 0.62)),
-    'hall': dict(t=57, up='sky', r=5.2, far=7, el=-5, els=(-14, 6), fill=0.72, orb=0.2, kq=95, kn=8, film=True, lim=(-58, 72), tilt=3, gain=1.6, dim=(0.3, 0.62)),
+    'gold': dict(t=3.4, up='sky', r=0.52, far=0.9, el=-16, els=(-34, 2), fill=0.7, orb=0.02, kq=1.15, kn=0, film=False, lim=(-62, 26), tilt=None, gain=2, dim=(0.22, 0.5), word=(2.15, 6.44)),
+    'cloud': dict(t=45, up='sky', r=40, far=46, el=-16, els=(-26, -4), fill=0.8, orb=0.985, kq=0, kn=0, film=True, lim=(-66, 77), tilt=None, gain=1, dim=(0.3, 0.62), word=(42.95, 47.6)),
+    'hall': dict(t=57, up='sky', r=5.2, far=7, el=-5, els=(-14, 6), fill=0.72, orb=0.2, kq=95, kn=8, film=True, lim=(-58, 72), tilt=3, gain=1.6, dim=(0.3, 0.62), word=(54.55, 57.7)),
     'wheel': dict(t=86.6, up='film', r=12, far=16, el=-7, els=(-24, 12), fill=0.66, orb=0.34, kq=900, kn=20, film=True, lim=(-75, 75), tilt=None, gain=1.3, dim=(0.3, 0.62), stars=(1.55, 2.4)),
-    'real': dict(t=123.4, up='sky', r=0.6, far=0.8, el=14, els=(-6, 34), fill=0.7, orb=0.012, kq=1.5, kn=0, film=True, lim=(-24, 86), tilt=34, gain=3, dim=(0.26, 0.52)),
+    'real': dict(t=123.4, up='sky', r=0.6, far=0.8, el=14, els=(-6, 34), fill=0.7, orb=0.012, kq=1.5, kn=0, film=True, lim=(-24, 86), tilt=34, gain=3, dim=(0.26, 0.52), word=(121.35, 124.62)),
+    'star': dict(t=113.5, up='sky', r=0.62, far=0.75, el=-27, els=(-40, -16), fill=0.6, orb=0.02, kq=4.6, kn=0, film=True, lim=(-80, 84), tilt=-16, gain=1.5, dim=(0.5, 0.95),
+        scene=dict(wide=60, trail=-1, lit=0.12, pearl=0, fk=0), trails=0.55, word=(110.35, 116.6)),
 }
 STOPS = 11
 LUMA = np.array([0.2126, 0.7152, 0.0722], 'f4')
@@ -94,14 +99,14 @@ class Room:
             r, u, f = s.film
         else:
             u = np.array([0, 0, 1.0])
-            h = z if abs(z[2]) < 0.96 else -s.film[1] * np.sign(z[2])
+            h = z if abs(z[2]) < 0.98 else -s.film[1] * np.sign(z[2])
             f = unit(np.array([h[0], h[1], 0]))
             r = np.cross(f, u)
         s.f, s.r, s.u = f, r, u
         s.faces = [(f, u), (r, u), (-f, u), (-r, u), (u, -f), (-u, f)]
         level = unit(np.cross(z, u)) if abs(z @ u) < 0.9999 else r
         s.pitch = float(np.arcsin(np.clip(z @ u, -1, 1)))
-        s.roll = 0.0 if up == 'sky' and abs(z[2]) >= 0.96 else float(np.arctan2(s.film[0] @ np.cross(level, z), s.film[0] @ level))
+        s.roll = 0.0 if up == 'sky' and abs(z[2]) >= 0.98 else float(np.arctan2(s.film[0] @ np.cross(level, z), s.film[0] @ level))
         s.dn = Dn(s.N, s.N)
         s.raw, s.done, s.count, s.took, s.browser = {}, {}, 0, [], chrome()
         me = s
@@ -231,7 +236,8 @@ def capture(name, c, raw, size, n):
     big = Room(c['t'], c['up'], size * 2, n * 2)
     film = stops[-1]
     dark = {'pk': text(film['key']), 'kq': c['kq'], 'ghost': 1, 'kx': 1e-7} if c['film'] else {}
-    base = [keep(f'{raw}/base{i}.npy', lambda: big.clean(big.shoot(i, **dark))) for i in range(6)]
+    scene = c.get('scene', {})
+    base = [keep(f'{raw}/base{i}.npy', lambda: big.clean(big.shoot(i, **dark, **scene))) for i in range(6)]
     room = Room(c['t'], c['up'], size, n)
 
     def light(i):
@@ -241,7 +247,7 @@ def capture(name, c, raw, size, n):
         for j, w in enumerate(stops):
             if w.get('film') is False:
                 continue
-            ask = {'pk': text(w['key']), 'ghost': 1, 'kq': c['kq']}
+            ask = {'pk': text(w['key']), 'ghost': 1, 'kq': c['kq'], **scene}
             ask |= {'kq': 0.06 if name == 'real' else 0} if w.get('film') else {'kn': c['kn'], 'orbr': c['orb']}
             unlit = unlit or room.shoot(i, **ask, kx=1e-6)
             lit = np.frombuffer(room.shoot(i, **ask, kx=1), 'f2').copy()
@@ -362,6 +368,11 @@ def pack(c, out, stops, depth, big, base, room, lights):
     look = {'t': big.t, 'fl': big.k['fl'], 'pitch': big.pitch, 'roll': big.roll, 'tilt': big.pitch if c['tilt'] is None else c['tilt'] * rad}
     look |= {'lim': [v * rad for v in c['lim']], 'u': away / 40, 'orb': big.k.get('orbr') or 0, 'orb2': c['orb'], 'dim': c['dim']}
     look['p'] = [[round(v, 4) for v in w['d']] for w in stops]
+    if c.get('trails'):
+        axis = unit(np.array([0.10, 1, 0.24]))  # the pole of dome() in page/star.js
+        look['sky'] = [round(float(axis @ v), 5) for v in (big.r, big.u, big.f)] + [c['trails']]
+    if c.get('word'):
+        look['word'] = c['word']
     with open(out + '/look.json', 'w') as f:
         json.dump(look, f)
 

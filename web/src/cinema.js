@@ -1,5 +1,5 @@
 // The film: one continuous take. The line underneath is divided by scene; a tap goes there, and "step inside" pauses and opens the matching view of the well
-import { looker } from './look.js';
+import { looker, LAP } from './look.js';
 const $ = (s) => document.querySelector(s),
   TO = [
     [0, 5],
@@ -23,6 +23,7 @@ export function cinema({ S, snd, enter, wake }) {
     FIN = 156.7,
     STAY = 158.25,
     last = $('#last'),
+    soft = $('#soft'),
     fin = $('#fin'),
     at = seg.map((b) => +b.dataset.t),
     end = at.map((_, i) => at[i + 1] ?? DUR);
@@ -87,6 +88,11 @@ export function cinema({ S, snd, enter, wake }) {
   const paint = () => {
       const t = v.currentTime;
       finale(t);
+      if (mute && !look.on) {
+        const k = t < mute - 5 ? 1 : Math.max(0, Math.min(1, (t - mute + 0.2) / 1.6));
+        v.volume = k * k;
+        if (k === 1) mute = 0;
+      } else if (mute) v.volume = 0;
       const n = near(t);
       box.classList.toggle('near', !!n);
       ready(t);
@@ -116,6 +122,19 @@ export function cinema({ S, snd, enter, wake }) {
       v.currentTime = Math.max(0, Math.min(DUR - 0.1, t));
       paint();
       show();
+    },
+    melt = () => {
+      if (v.readyState < 2 || !v.videoWidth) return;
+      soft.width = v.videoWidth;
+      soft.height = v.videoHeight;
+      soft.getContext('2d').drawImage(v, 0, 0);
+      soft.className = 'on';
+      soft.offsetWidth;
+      soft.className = '';
+    },
+    leap = (t) => {
+      if (Math.abs(t - v.currentTime) > 0.5) melt();
+      seek(t);
     };
   function open(t) {
     if (on) return;
@@ -139,7 +158,10 @@ export function cinema({ S, snd, enter, wake }) {
     on = false;
     cancelAnimationFrame(raf);
     want++;
+    aim = null;
     back = null;
+    mute = 0;
+    v.volume = 1;
     look.stop();
     word();
     v.pause();
@@ -154,13 +176,15 @@ export function cinema({ S, snd, enter, wake }) {
     wake();
     if (location.hash.startsWith('#film')) history.replaceState(null, '', location.pathname + location.search);
   }
-  // Five places to look around: the film stops, the picture stays, and going back picks up from the same frame. t is the second the faces were shot at
+  // Six places to look around: the film stops, the picture stays, and going back picks up from the same frame. t is the second the faces were shot at;
+  // v is how fast the film's camera was moving there (yaw, pitch, roll, push, per second), so stopping and leaving both join on to it
   const SPOT = [
-    { n: 'gold', t: 3.4, near: [0, 8.4], ask: [2.4, 7], say: '金色的漩涡' },
-    { n: 'cloud', t: 45, near: [41, 48], ask: [41.5, 46.5], say: '云海' },
-    { n: 'hall', t: 57, near: [52.5, 61.5], ask: [53.5, 59.5], say: '长殿' },
-    { n: 'wheel', t: 86.6, near: [80, 95], ask: [82, 91], say: '圈轮里面' },
-    { n: 'real', t: 123.4, near: [119, 128.5], ask: [120, 126], say: '真藻井里面' },
+    { n: 'gold', t: 3.4, v: [-0.011, 0.087, 0, 0.12], near: [0, 8.4], ask: [2.4, 7], say: '金色的漩涡' },
+    { n: 'cloud', t: 45, v: [-0.018, 0, -0.01, 0.25], near: [41, 48], ask: [41.5, 46.5], say: '云海' },
+    { n: 'hall', t: 57, v: [-0.015, -0.045, -0.05, 0.46], near: [52.5, 61.5], ask: [53.5, 59.5], say: '长殿' },
+    { n: 'wheel', t: 86.6, v: [0.006, -0.015, -0.047, 0], near: [80, 95], ask: [82, 91], say: '圈轮里面' },
+    { n: 'star', t: 113.5, v: [0.002, 0.088, -0.002, 0.19], near: [108.7, 118], ask: [109, 116], say: '星图上面' },
+    { n: 'real', t: 123.4, v: [0, 0.004, 0, -0.49], near: [119, 128.5], ask: [120, 126], say: '真藻井里面' },
   ];
   const cv = $('#look'),
     near = (t) => SPOT.find((s) => t >= s.near[0] && t < s.near[1]),
@@ -188,8 +212,9 @@ export function cinema({ S, snd, enter, wake }) {
       if (s && !look.ok(s.n) && (v.paused || ahead(t) > 5)) look.load(s.n).catch(() => {});
     }; // fetched only when close, and after the film has enough to play
   let want = 0,
-    back = null;
-  const lookIn = async (then) => {
+    back = null,
+    mute = 0;
+  /* the film stays silent until this second: that line has been spoken already */ const lookIn = async (then) => {
       const s = near(v.currentTime);
       if (look.on || !s) return;
       const w = ++want,
@@ -197,31 +222,41 @@ export function cinema({ S, snd, enter, wake }) {
           () => true,
           () => false,
         ),
-        late = v.currentTime > s.t + 0.05;
-      if (v.currentTime < s.t - 0.05) {
-        /* not there yet: glide on a little faster and stop on the frame */ v.playbackRate = Math.min(
-          4,
-          Math.max(1, (s.t - v.currentTime) / 0.8),
-        );
-        if (v.paused) await v.play().catch(() => {});
-        while (w === want && on && !v.paused && v.currentTime < s.t - 0.02) await new Promise(requestAnimationFrame);
+        gap = s.t - v.currentTime,
+        late = gap < -0.3 || gap > 2.2; /* far off: dissolve, never fast-forward */
+      if (!late && v.currentTime < s.t) {
+        /* not there yet: drift on at the film's own pace, a touch faster at most */ if (v.paused) await v.play().catch(() => {});
+        while (w === want && on && !v.paused && v.currentTime < s.t) {
+          v.playbackRate += (Math.max(1, Math.min(1.25, (s.t - v.currentTime) / 0.9)) - v.playbackRate) * 0.05;
+          await new Promise(requestAnimationFrame);
+        }
         v.playbackRate = 1;
       }
       if (w !== want || !on) return;
-      v.pause();
-      if (!late) v.currentTime = s.t;
+      if (!look.ok(s.n)) v.pause();
       if (!(await ok)) return false;
       if (w !== want || !on) return;
       cv.setAttribute('aria-label', s.say + '，拖动画面往四面看');
       look.hush(!snd.on);
-      look.enter(s.n, box2);
-      if (late) {
-        /* already past it: dissolve, then wind the film back underneath */ back = () => {
-          back = null;
-          v.currentTime = s.t;
-        };
-        setTimeout(() => back?.(), 600);
-      }
+      look.enter(s.n, box2, s.v, late);
+      /* the film runs on underneath until the dissolve is over, then winds back to the frame they share */ back = () => {
+        back = null;
+        const c = v.currentTime,
+          w = look.word(s.n);
+        v.pause();
+        if (w) {
+          if (c < w[1]) look.speak(s.n, Math.max(0, c - w[0]));
+          mute = w[1];
+        }
+        v.currentTime = s.t - LAP;
+      };
+      const h = back;
+      setTimeout(
+        () => {
+          if (back === h) h();
+        },
+        late ? 1100 : LAP * 1000,
+      );
       word();
       show();
       then?.();
@@ -231,9 +266,12 @@ export function cinema({ S, snd, enter, wake }) {
       want++;
       if (!look.on) return;
       back?.();
-      look.leave(() => {
-        if (on && go) play();
-      });
+      look.leave(
+        () => {
+          if (on && go) play();
+        },
+        mute ? mute - v.currentTime : 0,
+      );
       word();
       show();
     };
@@ -305,9 +343,14 @@ export function cinema({ S, snd, enter, wake }) {
       },
       { once: true },
     );
+    let l = e;
+    const f = (e) => {
+      l = e;
+    };
+    addEventListener('pointermove', f);
     lookIn(() => {
-      if (!up) look.down(e);
-    });
+      if (!up) look.down(l);
+    }).finally(() => removeEventListener('pointermove', f));
   });
   v.addEventListener('click', (e) => {
     if (moved && performance.now() - moved < 500) return;
@@ -325,23 +368,50 @@ export function cinema({ S, snd, enter, wake }) {
     drag = { x: e.clientX, far: false, go: !v.paused, b: e.target.closest('button') };
     bar.setPointerCapture(e.pointerId);
   });
+  let aim = null,
+    cur = 0;
+  const chase = (l, go) => {
+    let last = performance.now();
+    const s = (ms) => {
+      if (aim !== l || !on) return;
+      const dt = Math.min(0.05, (ms - last) / 1000 || 0.016);
+      last = ms;
+      cur += (l.t - cur) * (1 - Math.exp(-5 * dt));
+      const d = l.t - cur;
+      if (!v.seeking || Math.abs(d) < 0.02) v.currentTime = cur;
+      if (l.end && Math.abs(d) * 5 <= 1.02) {
+        aim = null;
+        if (l.go) play();
+        return;
+      }
+      requestAnimationFrame(s);
+    };
+    requestAnimationFrame(s);
+  };
   bar.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    const t = tAt(e.clientX);
     if (Math.abs(e.clientX - drag.x) > 5 && !drag.far) {
       drag.far = true;
       v.pause();
+      cur = v.currentTime;
+      aim = drag.l = { t, go: drag.go };
+      chase(aim);
     }
-    if (drag.far) seek(tAt(e.clientX));
+    if (drag.far) {
+      drag.l.t = Math.min(DUR - 0.1, t);
+      show();
+    }
   });
   const up = (e) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    if (d.far) {
-      if (d.go) play();
-    } else if (e.type === 'pointerup') {
+    if (d.far) d.l.end = true;
+    else if (e.type === 'pointerup') {
       const y = e.clientY - bar.getBoundingClientRect().bottom;
-      seek(y > -20 ? tAt(e.clientX) : d.b ? +d.b.dataset.t : tAt(e.clientX));
+      aim = null;
+      leap(y > -20 ? tAt(e.clientX) : d.b ? +d.b.dataset.t : tAt(e.clientX));
       play();
     }
     show();
@@ -352,7 +422,7 @@ export function cinema({ S, snd, enter, wake }) {
     if (e.detail === 0) {
       const b = e.target.closest('button');
       if (b) {
-        seek(+b.dataset.t);
+        leap(+b.dataset.t);
         play();
       }
     }
@@ -389,7 +459,7 @@ export function cinema({ S, snd, enter, wake }) {
         e.preventDefault();
         toggle();
       }
-      if (/^[1-9]$/.test(k)) seek(at[k - 1]);
+      if (/^[1-9]$/.test(k)) leap(at[k - 1]);
     },
     true,
   );

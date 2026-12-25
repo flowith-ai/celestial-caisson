@@ -1712,6 +1712,7 @@ function about(v) {
 $('#aboutBtn').addEventListener('click', () => about($('#about').hidden));
 // stepping in from the film: if the lamps are still out let them light first, then go to that view
 function enter(v, fl) {
+  snd.start(seen1);
   const g = () => {
     S.demo = false;
     S.idle = 0;

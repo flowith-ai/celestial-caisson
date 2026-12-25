@@ -103,6 +103,7 @@ void main(){ if(masked==1&&texelFetch(MASK,ivec2(gl_FragCoord.xy),0).a>.5)discar
  oA=vec4(1);oN=vec4(0);vec3 c=vec3(0),th=vec3(1);float hole=1.,cone=1./(res.y*fl),dist=0.;
  for(int b=0;b<4;b++){ if(b==2){if((S&1)==1)break;th*=2.;} Hit h;bool hit=trace(ro,rd,b==0?40.:6.,false,h);
   if(b==0&&oS.w>0.){/* the pearl is drawn as a disc facing the lens, so it stays round at the edge of the frame */ float t=dot(oS.xyz-ro,cz)/dot(rd,cz);if(t>0.&&(!hit||t<h.t)){vec3 d=(ro+rd*t-oS.xyz)/oS.w;float q=1.-dot(d,d);if(q>0.){vec3 n=d-cz*sqrt(q);c+=th*oE*(.015+.985*smoothstep(.0,.55,q)*sqrt(q));oA=vec4(1);oN=vec4(n,1.);break;}}vec3 sc,sn;float cv=sign_(ro,rd,hit?h.t:1e9,sc,sn);if(cv>0.){c+=th*sc*cv;if(hit)th*=1.-cv;oA=vec4(mix(vec3(1.),vec3(.95,.62,.26),cv),1.);oN=vec4(sn*cv,1.);if(cv>.99&&hit)break;}}
+  if(dbg==6){o=vec4(vec3((hit?h.t:40.)*.2),1.);return;}
   if(!hit){ float t=(skyZ-ro.z)/rd.z;vec2 q=ro.xy+rd.xy*t;vec2 a=abs(mat2(.89869,-.43857,.43857,.89869)*(q*vec2(1.,-1.)));bool sk=t>0.&&max(max(a.x,a.y),(a.x+a.y)*.70710678)<.905;if(b==0&&sk){hole=0.;oA=oN=vec4(0);}else if(sk)c+=th*skyC;else c+=th*amb*mix(vec3(.55,.75,1.),vec3(1.,.8,.6),.5+.5*rd.z);break; }
   dist+=h.t;vec3 p=ro+rd*h.t,n,ng;Mat m;shadeP(h,rd,dist*cone*(b==0?.7:4.),n,ng,m);vec3 v=-rd;if(dot(n,v)<.02)n=normalize(n+v*(.03-dot(n,v)));
   if(dbg==1){o=vec4(n*.5+.5,1.);return;}if(dbg==2){o=vec4(m.F0+m.dif,1.);return;}if(dbg==3){o=vec4(vec3(fract(float(h.ins)*.618),fract(float(h.tri)*.618),.3),1.);return;}

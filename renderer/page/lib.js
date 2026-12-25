@@ -37,7 +37,7 @@ void main(){ if(masked==1&&texelFetch(MASK,ivec2(gl_FragCoord.xy),0).a>.5)discar
 #endif
  vec3 ro0=ro,rd0=rd;float t,tF=${tmax.toFixed(1)};
  for(int b=0;b<${bounces};b++){ gB=b; if(b==2){if((S&1)==1)break;th*=2.;} /* the third bounce is computed every other pass at double weight */
-  bool hit=march(ro,rd,b==0?T0(ro,rd):.01,b==0?${tmax.toFixed(1)}:${(tmax * far).toFixed(1)},b==0?${steps}:${Math.round(steps * st2)},t);
+  bool hit=march(ro,rd,b==0?T0(ro,rd):.01,b==0?${tmax.toFixed(1)}:${(tmax * far).toFixed(1)},b==0?${steps}:${Math.round(steps * st2)},t); if(dbg==3){o=vec4(vec3(hit?t:900.)*.05,1.);return;} if(dbg==6){o=vec4(vec3(hit?t:1200.)*.05,1.);return;}
   if(b==0&&hit)tF=t; if(!hit){if(b==0&&gone(ro,rd)){hole=0.;oA=oN=vec4(0);}else c+=th*env(ro,rd);break;}
   vec3 p=ro+rd*t;vec3 n=nor(p,max(.0006*t,b>0?.006:.0015));Mat m;map(p);if(b==0&&gid==20){hole=0.;oA=oN=vec4(0);break;}surf(p,rd,t,n,m);vec3 v=-rd;if(dot(n,v)<.02)n=normalize(n+v*(.03-dot(n,v)));
   if(dbg==1){o=vec4(n*.5+.5,1.);return;}if(dbg==2){o=vec4(m.F0+m.dif,1.);return;}

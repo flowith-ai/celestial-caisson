@@ -7,7 +7,7 @@ export const WHEEL = (v) =>
   `#define FOLD\n#define VAR ${v}\n` +
   LIB +
   `
-uniform sampler2D HM;uniform vec3 key;uniform float keyK,keyS,lampOn,airK,orbR,wallK,runK,doorA,doorJ,fold,pd,calm;uniform vec4 rip;uniform float gate;
+uniform sampler2D HM;uniform vec3 key;uniform float keyK,keyS,lampOn,airK,orbR,ghost,wallK,runK,doorA,doorJ,fold,pd,calm;uniform vec4 rip;uniform float gate;
 const int NR=11;const float ZC=${ZC.toFixed(1)};
 const vec4 RG[NR]=vec4[NR](${G_.map((v) => `vec4(${v.map((x) => x.toFixed(7)).join()})`).join()}); /* per tier: radius, height, speed, starting angle */
 const float NC[NR]=float[NR](${G_.map((_, i) => cells(i).toFixed(1)).join()});
@@ -84,7 +84,7 @@ float scl(int k){
 float map(vec3 p){ float d=1e4;int id=0,near=0;float gi=0.;int nr[2]=int[2](-1,-1);vec3 nq[2];
  for(int k=0;k<NR;k++){vec3 q=loc(p,k);float bn=box2(vec2(length(q.xy)-RG[k].x-1.15,q.z-RG[k].y-1.65),vec2(1.85,3.85))*scl(k);if(bn>.6*scl(k)){if(bn<d){d=bn;id=1;gi=float(k);}}else if(near<2){nr[near]=k;nq[near++]=q;}}
  for(int j=0;j<near;j++){float i=float(nr[j]);vec3 q=nq[j];float e=ring(q,i,length(q.xy),atan(q.y,q.x))*scl(nr[j]);if(e<d){d=e;id=gid;gi=i;}}
- float w;if(wo){w=33.-length(p.xy);if(p.z>ZC-14.)w=abs(p.z-ZC)+8.;if(w-.5<d){if(w<1.1)w-=.5*smoothstep(.1,.0,abs(rep(atan(p.y,p.x),.1963))-.03);else w-=.5;}if(w<d){d=w;id=5;}w=p.z+.32;if(w<d){d=w;id=6;}} if(!(nk&&gB==0)){w=orb(p,key,orbR);if(w<d){d=w;id=7;}} gid=id;gRing=gi;return d; }
+ float w;if(wo){w=33.-length(p.xy);if(p.z>ZC-14.)w=abs(p.z-ZC)+8.;if(w-.5<d){if(w<1.1)w-=.5*smoothstep(.1,.0,abs(rep(atan(p.y,p.x),.1963))-.03);else w-=.5;}if(w<d){d=w;id=5;}w=p.z+.32;if(w<d){d=w;id=6;}} if(ghost<.5&&!(nk&&gB==0)){w=orb(p,key,orbR);if(w<d){d=w;id=7;}} gid=id;gRing=gi;return d; }
 vec3 wn(vec2 p,float k){ /* water: a slight swell, and one spreading ring when the pearl touches it */ vec2 w=p*.9+T*.10;float r0=length(p);vec2 g=vec2((vn(w)-.5)*.016+(vn(w*3.1+4.)-.5)*.007+.004*sin(r0*3.-T*1.6)*p.x/(r0+1.),(vn(w+9.)-.5)*.016+(vn(w*3.1+7.)-.5)*.007+.004*sin(r0*3.-T*1.6)*p.y/(r0+1.))*k; if(rip.y>0.){float q=r0-rip.x;g+=p/max(r0,.05)*rip.y*exp(-q*q/(rip.z*rip.z))*sin(q*rip.w)/(1.+.12*r0)*smoothstep(0.,.4,r0);}return normalize(vec3(g,1.));}
 vec3 WF(){return mix(vec3(.42,.36,.28),vec3(1.),calm);}
 void pre(inout vec3 ro,inout vec3 rd,inout vec3 th){ oco=co;ocz=cz; wo=wallK>=1.||h2(gl_FragCoord.xy*.37+vec2(float(S)*3.7,float(F%211)*1.3))<wallK;

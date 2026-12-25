@@ -52,16 +52,36 @@ function cam(eye, at, roll, fl, up = [0, 0, 1]) {
   [x, y] = [x.map((v, i) => v * c + y[i] * s), y.map((v, i) => v * c - x[i] * s)];
   return { co: eye, cx: x, cy: y, cz: z, fl };
 }
-const halton = (i, b) => {
-  let f = 1,
-    r = 0;
-  while (i > 0) {
-    f /= b;
-    r += f * (i % b);
-    i = Math.floor(i / b);
+// For looking around: move the pearl to pk (coordinates of the outer scene) and scale its light by kx. A scene seen through an opening gets the same pearl in its own coordinates.
+const moveKey = (k, top) => {
+  const K = vec('pk'),
+    kx = num('kx', 1),
+    kk = num('kq', 0),
+    s = (top || k).s;
+  if (!top)
+    return k.s === 'real'
+      ? { ...k, la: [...k.la.slice(0, 4), [...K, 0.012]], le: [...k.le.slice(0, 4), [1, 0.66, 0.34].map((v) => v * kk * kx)] }
+      : k.s === 'gold'
+        ? { ...k, L2: K, R2: 0.02, e0: 0, e1: 0, ee: 0, hz: 0, e2: kk * kx }
+        : { ...k, key: K, kk: (kk || k.kk) * kx, ...(kk ? { ks: num('kn', 40) } : {}) };
+  if (s === 'hall' && k.s === 'wheel') return { ...k, key: K.map((v, i) => v + k.eye[i] - top.eye[i]), kk: k.kk * kx };
+  if (s === 'real') {
+    const q = m2s([K[0], K[1], K[2] - top.dz[5]]);
+    return { ...k, key: q, kk: kk * kx * 5.4, pearl: 0 };
   }
-  return r;
+  return { ...k, kk: 0 };
 };
+const m2s = LINE.m2s,
+  halton = (i, b) => {
+    let f = 1,
+      r = 0;
+    while (i > 0) {
+      f /= b;
+      r += f * (i % b);
+      i = Math.floor(i / b);
+    }
+    return r;
+  };
 async function frame(f, n) {
   acc.bind();
   gl.clearColor(0, 0, 0, 0);
@@ -78,14 +98,17 @@ async function frame(f, n) {
     const L = LINE.at(t);
     let k = L[0][0],
       w = 1;
-    /* two scenes overlapping: whole numbers of passes for each, reweighted to the true ratio, so brightness never moves in steps */ if (X) {
+    /* two scenes overlapping: whole numbers of passes for each, reweighted to the true ratio, so brightness never moves in steps */ if (
+      X
+    ) {
       const b = pick.has(s);
       w = b ? (X * n) / nb : ((1 - X) * n) / (n - nb);
       if (L.length > 1) k = L[b ? 1 : 0][0];
       else if (b !== X > 0.5) k = LM[b ? 1 : 0][0];
     }
-    const draw = (k, mask, into) => {
+    const draw = (k, mask, into, up_) => {
       const masked = !!mask;
+      if (Q.has('pk')) k = moveKey(k, up_);
       const g = (q, d) =>
         Q.has(q)
           ? Q.get(q).includes(',')
@@ -106,8 +129,25 @@ async function frame(f, n) {
         bk.bake(T, am);
         last.set(bk, am);
       } /* the scene inside the opening bakes its own relief, because the two run on different clocks */
-      const C = cam(g('eye'), g('at'), g('roll', 0), g('fl', 1), g('up', [0, 0, 1])),
-        CF = { ...C };
+      const C = cam(g('eye'), g('at'), g('roll', 0), g('fl', 1), g('up', [0, 0, 1]));
+      if (Q.has('cf')) {
+        // Turn on the spot. cf is where to look and cu which way is up, both as right, up and forward of the film camera; the scene in the opening turns with it.
+        const m = (v) => [0, 1, 2].map((i) => C.cx[i] * v[0] + C.cy[i] * v[1] + C.cz[i] * v[2]),
+          D = cam(
+            C.co,
+            sub(
+              C.co,
+              m(vec('cf')).map((v) => -v),
+            ),
+            0,
+            C.fl,
+            m(vec('cu')),
+          );
+        C.cx = D.cx;
+        C.cy = D.cy;
+        C.cz = D.cz;
+      }
+      const CF = { ...C };
       if (g('mir', 0)) {
         C.co = [C.co[0], C.co[1], -0.64 - C.co[2]];
         for (const a of ['cx', 'cy', 'cz']) C[a] = [C[a][0], C[a][1], -C[a][2]];
@@ -160,6 +200,7 @@ async function frame(f, n) {
           orbR: g('orbr', 0),
           keyK: g('kk', 0),
           keyS: g('ks', 30),
+          ghost: g('ghost', 0),
         });
       else if (sn === 'wheel') {
         const R = k.v === 2 ? LINE.rings(T - LINE.OA) : { M: [], P: [] };
@@ -169,6 +210,7 @@ async function frame(f, n) {
           keyK: g('kk', 700),
           keyS: g('ks', 30),
           orbR: g('orbr', 0.55),
+          ghost: g('ghost', 0),
           lampOn: g('lamp', 1),
           airK: g('air', 1),
           wallK: g('wall', 1),
@@ -273,6 +315,7 @@ async function frame(f, n) {
           soft: g('soft', 0.3),
           ev0: col('ee', [1, 0.74, 0.46], 0.7),
           ea: g('ea', 2.2),
+          dusk: Q.has('cf') ? 1 : 0,
           spin: g('spin', 0),
           fall: g('fall', 0),
           relief: g('rl', 0.75),
@@ -301,7 +344,9 @@ async function frame(f, n) {
       const k_ = g('fk', null);
       if (k_ && !masked) {
         acc.bind();
-        /* the dust does not mirror with the water, or it would be swapped at the surface */ const nx = LINE.at(t + num('sh', 0.55) / n / 30)[0][0],
+        /* the dust does not mirror with the water, or it would be swapped at the surface */ const nx = LINE.at(
+            t + num('sh', 0.55) / n / 30,
+          )[0][0],
           N = nx.s === k.s && Math.hypot(...sub(nx.eye, k.eye)) < 8 ? cam(nx.eye, nx.at, nx.roll || 0, nx.fl, nx.up || [0, 0, 1]) : CF;
         for (const y of [k_].flat())
           flakes(
@@ -327,7 +372,7 @@ async function frame(f, n) {
     let m = null;
     for (let c = k, i = 0; c; c = c.next, i++) {
       const into = c.next ? (i ? (two ||= tex(W, H, { f: gl.RGBA16F, filter: gl.NEAREST, mrt: 3 })) : one) : null;
-      draw(c, m, into);
+      draw(c, m, into, i ? k : null);
       if (into) {
         acc.bind();
         gl.enable(gl.BLEND);
@@ -399,7 +444,10 @@ const buf = new Uint8Array(W * H * 4),
   flip = new Uint8Array(W * H * 4);
 function read() {
   buf.fill(0);
-  /* a lost GPU reads back nothing: clear first, so the previous frame is never handed in twice */ gl.bindFramebuffer(gl.FRAMEBUFFER, out.b);
+  /* a lost GPU reads back nothing: clear first, so the previous frame is never handed in twice */ gl.bindFramebuffer(
+    gl.FRAMEBUFFER,
+    out.b,
+  );
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, buf);
   for (let y = 0; y < H; y++) flip.set(buf.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
   return flip;

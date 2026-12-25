@@ -10,7 +10,7 @@ export const PALACE = (inn) =>
 #define STA .15
 #define AMPK .42
 #endif
-uniform sampler2D HM;uniform vec3 sun;uniform vec2 wv;uniform vec3 key;uniform float orbR,keyK,keyS;uniform float dustK,inK,camY,lampOn,mist,cloudZ,sunK,warm;
+uniform sampler2D HM;uniform vec3 sun;uniform vec2 wv;uniform vec3 key;uniform float orbR,keyK,keyS,ghost;uniform float dustK,inK,camY,lampOn,mist,cloudZ,sunK,warm;
 const float L=120.,LEN=108.;
 vec4 hm(vec2 p){return texture(HM,vec2(p.x/(6.2831853*L),p.y/(${P.toFixed(8)}*L)));}
 float billow(vec2 p){ float v=smoothstep(14.,95.,abs(p.x+10.*sin(p.y*.017)))*26.; float a=vn(p*.021+3.)*vn(p*.013+9.)*2.; float nearp=smoothstep(-75.,-16.,p.y); float h0=cloudZ-15.+v*(.42+a)*mix(1.,.55,nearp)+13.*vn(p*.030)*vn(p*.017+5.)*1.8*smoothstep(-24.,-110.,p.y)+11.*nearp+5.*smoothstep(12.,34.,abs(p.x))*smoothstep(-60.,-14.,p.y); /* cloud heads stacked layer on layer, like the graded bands of painted beams */ float k=h0/10.+.7*vn(p*.016+21.),f=fract(k),tk=smoothstep(-40.,-90.,p.y),u=clamp((f-STA)/(1.-STA),0.,1.); return h0+10.*(u*u*(3.-2.*u)-f)*STK*tk; }
@@ -70,7 +70,7 @@ float map0(vec3 p){ float d=1e4;gid=0; int g;float e;
  if(p.y<-13.||abs(p.x)>26.){g=gid;e=tower(p);if(e<d)d=e;else gid=g;} return d;
 #endif
 }
-float map(vec3 p){ float d=map0(p);if(orbR>0.){float e=max(orb(p,key,orbR),p.y-LEN-.3);if(e<d){d=e;gid=19;}}return d; } /* the guiding pearl; past the hall door the next scene takes over drawing it */
+float map(vec3 p){ float d=map0(p);if(orbR>0.&&ghost<.5){float e=max(orb(p,key,orbR),p.y-LEN-.3);if(e<d){d=e;gid=19;}}return d; } /* the guiding pearl; past the hall door the next scene takes over drawing it */
 float lampK(float y){float e=max(camY+34.,70.);return lampOn*smoothstep(e,e-18.,y);} /* the lamps in the front half are always lit, so there is depth to see from outside */
 vec3 bump(vec3 n,vec3 g,float k){return normalize(n-k*(g-n*dot(g,n)));}
 float runw(float y){float a=0.;for(int i=0;i<2;i++){float q=y-wv.x-34.*float(i)+34.;a+=exp(-q*q*(q>0.?.35:.030));}return a*wv.y;}
@@ -117,6 +117,6 @@ vec3 air(vec3 ro,vec3 rd,float tF,vec3 c){ /* mist: a few random steps along the
  for(int i=0;i<K;i++){float a=(float(i)+j)/float(K);float t=tm*(ins?a:a*a);float e=tm*(ins?1.:2.*a)/float(K);vec3 p=ro+rd*t;float d=dens(p);float st=d*e;float at=exp(-st);vec3 L=vec3(0);
   float cs=dot(rd,sun);float g=.62;float ph=mix((1.-g*g)/(4.*PI*pow(1.+g*g-2.*g*cs,1.5)),.08,.45);bool q=inside(p);if((i+S)%2==0||q)L+=sunE()*(q?inK:.30)*ph*open(p,sun,q?50.:160.,q?54:26)*(q?1.:2.); if(!q)L+=skyc(vec3(rd.xy,.10))*.50+vec3(.006,.050,.054)*sunK;
   if(p.y>-40.&&lampOn>0.){float w,k;vec3 cc=lampP(p,rnd(),w,k);float r=length(cc-p);L+=vec3(1.,.46,.15)*7.5*k*w*.08/(r*r+.35);}
-  acc+=tr*(1.-at)*L;tr*=at;} if(orbR>0.){ /* the warm glow around the pearl */ float tm2=min(tF,220.);vec3 q=key-ro;float a=dot(q,rd),b2=max(dot(q,q)-a*a,0.)+orbR*orbR*1.6,b=sqrt(b2);acc+=vec3(1.,.70,.40)*orbR*.020*(atan((tm2-a)/b)+atan(a/b))/b*orbR;} return c*tr+acc; }
+  acc+=tr*(1.-at)*L;tr*=at;} if(orbR>0.&&ghost<.5){ /* the warm glow around the pearl */ float tm2=min(tF,220.);vec3 q=key-ro;float a=dot(q,rd),b2=max(dot(q,q)-a*a,0.)+orbR*orbR*1.6,b=sqrt(b2);acc+=vec3(1.,.70,.40)*orbR*.020*(atan((tm2-a)/b)+atan(a/b))/b*orbR;} return c*tr+acc; }
 ` +
   TRACE(700, 150, 3);

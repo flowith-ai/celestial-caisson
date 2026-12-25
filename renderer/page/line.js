@@ -611,9 +611,9 @@ const pre = (f) => [57.5, 58, 59, 59.6, 60.2, 60.7, 61].map((t) => [t, ...flip(f
 // the ending: close to the pole, then straight back, out of the square well, past ring after ring of gods, pavilions and brackets, until the real ceiling is all in view; then round to one side as the six tiers slide apart and close again.
 // the real ceiling is in metres: X = x KM, Y = -y KM, Z = 2.36 - z KM (one chart unit is KM metres)
 const KM = 0.4295,
-  ZK = 2.36,
-  m2s = (p) => [p[0] / KM, -p[1] / KM, (ZK - p[2]) / KM],
-  d2s = (d) => [d[0], -d[1], -d[2]],
+  ZK = 2.36;
+export const m2s = (p) => [p[0] / KM, -p[1] / KM, (ZK - p[2]) / KM];
+const d2s = (d) => [d[0], -d[1], -d[2]],
   s2m = (p) => [p[0] * KM, -p[1] * KM, ZK - p[2] * KM];
 export const TM = 117.4,
   END = 160; // from TM on, the real ceiling is wrapped around the sky
